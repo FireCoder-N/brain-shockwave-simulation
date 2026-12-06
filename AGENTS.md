@@ -84,7 +84,14 @@ src/
 - **Physics code is pure.** Solvers and models in `src/physics/` take plain inputs and return plain
   outputs. They must not import React or touch the DOM, so they can be tested and reused.
 - **Units:** use SI units internally (m, kg, s, Pa). Convert only at the UI boundary. Document the
-  units of every physical parameter in JSDoc, e.g. `@param {number} shearModulus Shear modulus [Pa]`.
+  units of every physical parameter in JSDoc, e.g. `@param {number} G Shear modulus [Pa]`.
+- **Math in code:** physics code must show its math. Use short ASCII names that match the
+  textbook symbols (`k`, `m`, `zeta`, `w0`) and write the formula above the code in Unicode
+  (`ω₀ = √(k / m)`). Explain what each symbol means once, at the top of the module.
+- **Time integration:** write the physics as a first-order system `dy/dt = f(t, y)` and step it
+  with `rk4Step` / `integrate` from `src/physics/integrators.js` (ADR 0004).
+- **Physics tests** compare against exact results: textbook values, the governing equation, or a
+  known analytic solution (e.g. `exactDisplacement` in `oscillator.js`).
 - **Cite sources.** When a model or parameter comes from the literature, reference the citation key
   from `references/references.bib` in a comment, e.g. `// G0 from bilston2001linear, Table 2`.
 - **Tests:** colocate as `*.test.js` next to the module. Every physics function gets tests.
