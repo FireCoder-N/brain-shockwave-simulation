@@ -10,6 +10,11 @@ describe('playbackReducer', () => {
     expect(s).toEqual({ status: 'running', time: 0.005, recorded: 0.005 });
   });
 
+  it('never runs ahead of the computed frames (limit)', () => {
+    const s = run(initialPlayback, { type: 'strike' }, { type: 'tick', dt: 0.05, limit: 0.02 });
+    expect(s).toEqual({ status: 'running', time: 0.02, recorded: 0.02 });
+  });
+
   it('finishes at the end of the run', () => {
     const s = run(initialPlayback, { type: 'strike' }, { type: 'tick', dt: 1 });
     expect(s).toEqual({ status: 'finished', time: RUN_DURATION, recorded: RUN_DURATION });

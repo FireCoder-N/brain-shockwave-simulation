@@ -11,8 +11,10 @@
  */
 
 /**
- * @typedef {object} ParameterDef
+ * A number set with a slider.
+ * @typedef {object} NumberParameter
  * @property {string} id           Also the translation key: params.<id>.label / .description
+ * @property {undefined} [type]
  * @property {string} [symbol]     Physics symbol, shown next to the label.
  * @property {string} unit         Display unit ('' for dimensionless).
  * @property {number} scale        Multiply a display value by this to get SI.
@@ -22,6 +24,18 @@
  * @property {number} default
  * @property {boolean} [advanced]  Hidden unless "Show advanced" is on.
  */
+
+/**
+ * One of a few named options, set with a toggle. Option labels: params.<id>.options.<option>.
+ * @typedef {object} ChoiceParameter
+ * @property {string} id
+ * @property {'choice'} type
+ * @property {string[]} options
+ * @property {string} default
+ * @property {boolean} [advanced]
+ */
+
+/** @typedef {NumberParameter | ChoiceParameter} ParameterDef */
 
 /**
  * @typedef {object} ParameterGroup
@@ -43,6 +57,18 @@ const BRAIN_MASS_DENSITY = 1030;
  *   R = ∛(3V / (4π))    radius of a sphere with that volume   (≈ 0.068 m)
  */
 export const BRAIN_RADIUS = Math.cbrt((3 * (BRAIN_MASS / BRAIN_MASS_DENSITY)) / (4 * Math.PI));
+
+// PROVISIONAL model constants, not yet sourced [citation needed]. Typical textbook magnitudes.
+/** Mass of the whole head (skull, brain, scalp) [kg]. */
+export const HEAD_MASS = 4.5;
+/** Outer radius of the head, for its moment of inertia [m]. */
+export const HEAD_RADIUS = 0.09;
+/** Moment of inertia of the head, as a uniform ball:  I = (2/5)·M·R² [kg·m²]. */
+export const HEAD_INERTIA = 0.4 * HEAD_MASS * HEAD_RADIUS ** 2;
+/** How long the fist stays in contact with the head [s]. */
+export const CONTACT_DURATION = 0.01;
+/** Radius of the fist's contact patch when it pushes directly on the brain [m]. */
+export const CONTACT_RADIUS = 0.03;
 
 /** @type {ParameterGroup[]} */
 export const PARAMETER_GROUPS = [
@@ -144,17 +170,11 @@ export const PARAMETER_GROUPS = [
   {
     id: 'model',
     params: [
+      // How the blow reaches the brain: through a rigid skull, or pushed directly on the brain.
+      { id: 'loading', type: 'choice', options: ['skull', 'direct'], default: 'skull' },
       { id: 'layers', unit: '', scale: 1, min: 1, max: 5, step: 1, default: 3 },
-      {
-        id: 'resolution',
-        unit: '',
-        scale: 1,
-        min: 8,
-        max: 64,
-        step: 8,
-        default: 32,
-        advanced: true,
-      },
+      // Icosphere subdivisions: 1, 2, 3 → 42, 162, 642 points per layer.
+      { id: 'resolution', unit: '', scale: 1, min: 1, max: 3, step: 1, default: 2, advanced: true },
     ],
   },
 ];
@@ -162,7 +182,15 @@ export const PARAMETER_GROUPS = [
 /** All parameter definitions, flattened. */
 export const PARAMETERS = PARAMETER_GROUPS.flatMap((g) => g.params);
 
-/** @typedef {Record<string, number>} ParameterValues  Display-unit values keyed by parameter id. */
+/** Numeric parameters only (the ones with sliders). */
+export const NUMBER_PARAMETERS = /** @type {NumberParameter[]} */ (
+  PARAMETERS.filter((p) => p.type !== 'choice')
+);
+
+/**
+ * Display-unit values keyed by parameter id (numbers for sliders, option names for choices).
+ * @typedef {Record<string, number | string>} ParameterValues
+ */
 
 /** @returns {ParameterValues} */
 export function defaultValues() {
@@ -170,12 +198,15 @@ export function defaultValues() {
 }
 
 /**
- * Convert display-unit values to SI for the physics engine.
+ * Convert the numeric display-unit values to SI for the physics engine (choices are left out:
+ * read them from `values` directly).
  * @param {ParameterValues} values
- * @returns {ParameterValues}
+ * @returns {Record<string, number>}
  */
 export function toSI(values) {
-  return Object.fromEntries(PARAMETERS.map((p) => [p.id, (values[p.id] ?? p.default) * p.scale]));
+  return Object.fromEntries(
+    NUMBER_PARAMETERS.map((p) => [p.id, Number(values[p.id] ?? p.default) * p.scale]),
+  );
 }
 
 /**
@@ -204,7 +235,7 @@ export const PRESETS = [
 /** @param {string} presetId @returns {ParameterValues} */
 export function presetValues(presetId) {
   const preset = PRESETS.find((p) => p.id === presetId);
-  return { ...defaultValues(), ...(preset?.values ?? {}) };
+  return /** @type {ParameterValues} */ ({ ...defaultValues(), ...(preset?.values ?? {}) });
 }
 
 /**

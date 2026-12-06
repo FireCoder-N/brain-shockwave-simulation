@@ -73,7 +73,7 @@ src/
   i18n/              i18next setup, languages, number formatting, locales/<lang>.json
   simulations/
     shared/          data + helpers shared by all simulations (parameters, presets, modes, colormap)
-    <name>/          one folder per simulation engine
+    <name>/          one folder per simulation engine (engine.js + worker.js), e.g. springNetwork/
   physics/           pure, framework-free math/solvers. No React, no DOM. Unit tested
   styles/            global CSS
   assets/            images etc. imported from code
@@ -108,6 +108,11 @@ src/
 - **Parameters:** add or change simulation parameters in `src/simulations/shared/parameters.js`
   (the panel is generated from it). UI values are display units; convert with `toSI()`. Every
   parameter needs `params.<id>.label` and `.description` in **all** locale files.
+- **Choice parameters:** a parameter with `type: 'choice'` and `options` renders as a segmented
+  toggle; each option needs `params.<id>.options.<option>` in every locale. `toSI()` skips them.
+- **Methods:** the viewport's Method dropdown lists `METHODS` from `modes.js`; only those in
+  `READY_METHODS` run an engine. An engine runs in its own Web Worker and posts frames; the UI
+  never blocks on physics (ADR 0005).
 - **Coordinates:** head frame x = front, y = left, z = up; spherical angles use the physics/ISO
   convention (θ polar from +z, φ azimuth from +x). See `src/physics/geometry.js` and the
   "Spherical coordinates" article. The 3D scene uses the same frame (z up).

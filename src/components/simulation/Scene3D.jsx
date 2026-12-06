@@ -6,11 +6,14 @@ import { blowGeometry, sphericalBasis } from '../../physics/geometry.js';
 import { BRAIN_RADIUS } from '../../simulations/shared/parameters.js';
 import { HEAT_STOPS, heatColor } from '../../simulations/shared/colormap.js';
 import useThemeColors from './useThemeColors.js';
+import NetworkView from './NetworkView.jsx';
 
 // Scene uses the physics head frame directly: x = front, y = left, z = up.
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 const DEG = Math.PI / 180;
+/** Sphere detail of the PREVIEW drawings (models without physics yet). */
+const PREVIEW_SEGMENTS = 48;
 
 /** @typedef {{ center: [number, number, number], scale: [number, number, number] }} Shape */
 
@@ -117,15 +120,22 @@ function Arrow({ origin, dir, length, color, radius = 0.02, head = 0.16 }) {
  * @param {object} props
  * @param {'sphere' | 'twoLobes'} props.model
  * @param {'heatmap' | 'deformation' | 'force'} props.display
- * @param {Record<string, number>} props.values  Display-unit parameter values.
+ * @param {Record<string, number | string>} props.values  Display-unit parameter values.
+ * @param {{ topology: import('../../simulations/springNetwork/engine.js').Topology, frame: import('../../simulations/springNetwork/engine.js').Frame | null, maxima: { displacement: number, strain: number, tension: number } } | null} props.physics
+ *   Simulated mesh to draw; null shows the preview illustration instead.
  * @param {string} props.label  Accessible description.
  */
-export default function Scene3D({ model, display, values, label }) {
+export default function Scene3D({ model, display, values, physics, label }) {
   const colors = useThemeColors();
   const shapes = SHAPES[model] ?? SHAPES.sphere;
-  const segments = values.resolution;
-  const layers = values.layers;
-  const { impactPolar, impactAzimuth, offset, offsetDirection } = values;
+  const segments = PREVIEW_SEGMENTS;
+  const layers = Number(values.layers);
+  const [impactPolar, impactAzimuth, offset, offsetDirection] = [
+    'impactPolar',
+    'impactAzimuth',
+    'offset',
+    'offsetDirection',
+  ].map((id) => Number(values[id]));
 
   const blow = useMemo(() => {
     const theta = impactPolar * DEG;
@@ -178,10 +188,22 @@ export default function Scene3D({ model, display, values, label }) {
         <ambientLight intensity={0.8 * Math.PI} />
         <directionalLight position={[3, 2, 4]} intensity={0.2 * Math.PI} />
 
-        {display === 'heatmap' &&
+        {physics && (
+          <NetworkView
+            topology={physics.topology}
+            frame={physics.frame}
+            display={display}
+            maxima={physics.maxima}
+            neutralColor={colors.surface2}
+          />
+        )}
+
+        {!physics &&
+          display === 'heatmap' &&
           shapes.map((s, i) => <HeatPart key={i} shape={s} segments={segments} hit={hitPoint} />)}
 
-        {display === 'deformation' &&
+        {!physics &&
+          display === 'deformation' &&
           shapes.map((s, i) => (
             <group key={i}>
               <ShellPart
@@ -205,7 +227,7 @@ export default function Scene3D({ model, display, values, label }) {
             </group>
           ))}
 
-        {display === 'force' && (
+        {!physics && display === 'force' && (
           <>
             {shapes.map((s, i) => (
               <ShellPart

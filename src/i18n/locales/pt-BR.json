@@ -1,5 +1,7 @@
 {
-  "_meta": { "status": "draft - needs native review" },
+  "_meta": {
+    "status": "draft - needs native review"
+  },
   "nav": {
     "main": "Principal",
     "simulation": "Simulação",
@@ -20,8 +22,10 @@
   "viewport": {
     "label": "Simulação",
     "model": "Modelo",
+    "method": "Método",
     "display": "Visualização",
     "preview": "Prévia · física ainda não conectada",
+    "comingSoon": "{{name}} (em breve)",
     "expand": "Ampliar simulação",
     "collapse": "Sair da tela cheia (Esc)",
     "loading3d": "Carregando visualização 3D…",
@@ -35,12 +39,20 @@
     "legend": {
       "stress": "Tensão",
       "low": "baixa",
-      "high": "alta"
+      "high": "alta",
+      "displacement": "Deslocamento",
+      "strain": "Deformação",
+      "tension": "Tensão nas molas"
     }
   },
   "models": {
     "sphere": "Esfera",
     "twoLobes": "Dois lobos"
+  },
+  "methods": {
+    "springNetwork": "Rede de molas",
+    "tetrahedral": "Elementos tetraédricos",
+    "radial": "Ondas radiais"
   },
   "displays": {
     "heatmap": "Mapa de tensão",
@@ -130,13 +142,21 @@
       "label": "Densidade",
       "description": "Massa por unidade de volume do tecido."
     },
+    "loading": {
+      "label": "Crânio",
+      "description": "Com um crânio rígido, o golpe move a cabeça inteira e o cérebro fica para trás. Sem ele, o punho empurra diretamente a superfície do cérebro.",
+      "options": {
+        "skull": "Crânio rígido",
+        "direct": "Sem crânio"
+      }
+    },
     "layers": {
       "label": "Camadas de tecido",
       "description": "Número de camadas concêntricas em que o cérebro é dividido."
     },
     "resolution": {
       "label": "Resolução da malha",
-      "description": "Pontos por camada. Maior é mais detalhado, porém mais lento."
+      "description": "Pontos por camada: 42, 162 ou 642. Mais pontos dão mais detalhe, mas é mais lento."
     }
   },
   "stats": {

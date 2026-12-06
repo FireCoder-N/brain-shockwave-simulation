@@ -9,25 +9,30 @@
  * For a mass on a spring, y = [x, v] (position, velocity) and f returns [v, a]
  * (velocity, acceleration). Forces that depend on velocity, like damping, need no special
  * treatment: f simply reads v from y.
+ *
+ * States may be plain arrays or Float64Arrays (faster for large meshes); the integrator keeps
+ * whichever type it is given.
  */
 
+/** @typedef {number[] | Float64Array} Vector */
+
 /**
- * The physics: rate of change of the state.
- * @callback Derivative
- * @param {number} t           Time [s]
- * @param {readonly number[]} y State vector
- * @returns {number[]} dy/dt, same length as y
+ * The physics: rate of change of the state. Takes the time t [s] and state y, returns dy/dt
+ * (same length and type as y).
+ * @template {Vector} V
+ * @typedef {(t: number, y: V) => V} Derivative
  */
 
 /**
  * y + h·k, element by element.
- * @param {readonly number[]} y
- * @param {readonly number[]} k
+ * @template {Vector} V
+ * @param {V} y
+ * @param {V} k
  * @param {number} h
- * @returns {number[]}
+ * @returns {V}
  */
 function addScaled(y, k, h) {
-  return y.map((yi, i) => yi + h * k[i]);
+  return /** @type {V} */ (y.map((yi, i) => yi + h * k[i]));
 }
 
 /**
@@ -45,11 +50,12 @@ function addScaled(y, k, h) {
  *
  * The error per unit time shrinks like dt⁴: halving dt makes the result ~16× more accurate.
  *
- * @param {Derivative} f
- * @param {number} t             Current time [s]
- * @param {readonly number[]} y  Current state
- * @param {number} dt            Time step [s]
- * @returns {number[]} State at t + dt
+ * @template {Vector} V
+ * @param {Derivative<V>} f
+ * @param {number} t   Current time [s]
+ * @param {V} y        Current state
+ * @param {number} dt  Time step [s]
+ * @returns {V} State at t + dt
  */
 export function rk4Step(f, t, y, dt) {
   const k1 = f(t, y);
@@ -57,23 +63,26 @@ export function rk4Step(f, t, y, dt) {
   const k3 = f(t + dt / 2, addScaled(y, k2, dt / 2));
   const k4 = f(t + dt, addScaled(y, k3, dt));
 
-  return y.map((yi, i) => yi + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+  return /** @type {V} */ (
+    y.map((yi, i) => yi + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]))
+  );
 }
 
 /**
  * Advance a state by repeated RK4 steps.
  *
- * @param {Derivative} f
- * @param {readonly number[]} y0  State at t0
- * @param {number} t0             Start time [s]
- * @param {number} dt             Time step [s]
- * @param {number} steps          Number of steps to take
- * @returns {{ t: number[], y: number[][] }} Every time and state, including the start
+ * @template {Vector} V
+ * @param {Derivative<V>} f
+ * @param {V} y0          State at t0
+ * @param {number} t0     Start time [s]
+ * @param {number} dt     Time step [s]
+ * @param {number} steps  Number of steps to take
+ * @returns {{ t: number[], y: V[] }} Every time and state, including the start
  *   (steps + 1 entries)
  */
 export function integrate(f, y0, t0, dt, steps) {
   const t = [t0];
-  const y = [[...y0]];
+  const y = [/** @type {V} */ (y0.slice())];
   for (let n = 0; n < steps; n++) {
     y.push(rk4Step(f, t[n], y[n], dt));
     t.push(t0 + (n + 1) * dt);

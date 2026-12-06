@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LANGUAGES } from './languages.js';
 import { PARAMETER_GROUPS, PARAMETERS, PRESETS } from '../simulations/shared/parameters.js';
-import { DISPLAYS, MODELS } from '../simulations/shared/modes.js';
+import { DISPLAYS, METHODS, MODELS } from '../simulations/shared/modes.js';
 
 /** @param {string} code */
 const load = (code) =>
@@ -26,9 +26,13 @@ const placeholders = (s) => [...s.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).s
 const en = flatten(load('en'));
 
 describe('locales', () => {
-  it('cover every parameter, group, preset, model and display', () => {
+  it('cover every parameter (and option), group, preset, model, method and display', () => {
     const required = [
       ...PARAMETERS.flatMap((p) => [`params.${p.id}.label`, `params.${p.id}.description`]),
+      ...PARAMETERS.flatMap((p) =>
+        p.type === 'choice' ? p.options.map((o) => `params.${p.id}.options.${o}`) : [],
+      ),
+      ...METHODS.map((m) => `methods.${m}`),
       ...PARAMETER_GROUPS.map((g) => `groups.${g.id}`),
       ...PRESETS.map((p) => `presets.${p.id}`),
       ...MODELS.map((m) => `models.${m}`),

@@ -51,7 +51,7 @@ export function dampingRatio({ m, c, k }) {
  *   v̇ = a = (−k·x − c·v) / m        (Newton: m·a = spring force + damper force)
  *
  * @param {Oscillator} osc
- * @returns {import('./integrators.js').Derivative}
+ * @returns {import('./integrators.js').Derivative<number[]>}
  */
 export function oscillatorDerivative({ m, c, k }) {
   return (_t, [x, v]) => {

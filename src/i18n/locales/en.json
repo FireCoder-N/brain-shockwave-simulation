@@ -1,5 +1,7 @@
 {
-  "_meta": { "status": "source" },
+  "_meta": {
+    "status": "source"
+  },
   "nav": {
     "main": "Main",
     "simulation": "Simulation",
@@ -20,8 +22,10 @@
   "viewport": {
     "label": "Simulation",
     "model": "Model",
+    "method": "Method",
     "display": "Display",
     "preview": "Preview · physics not connected yet",
+    "comingSoon": "{{name}} (coming soon)",
     "expand": "Expand simulation",
     "collapse": "Exit full view (Esc)",
     "loading3d": "Loading 3D view…",
@@ -35,12 +39,20 @@
     "legend": {
       "stress": "Stress",
       "low": "low",
-      "high": "high"
+      "high": "high",
+      "displacement": "Displacement",
+      "strain": "Strain",
+      "tension": "Spring tension"
     }
   },
   "models": {
     "sphere": "Sphere",
     "twoLobes": "Two lobes"
+  },
+  "methods": {
+    "springNetwork": "Spring network",
+    "tetrahedral": "Tetrahedral elements",
+    "radial": "Radial waves"
   },
   "displays": {
     "heatmap": "Stress heatmap",
@@ -130,13 +142,21 @@
       "label": "Density",
       "description": "Mass per volume of the tissue."
     },
+    "loading": {
+      "label": "Skull",
+      "description": "With a rigid skull, the blow moves the whole head and the brain lags behind. Without one, the fist pushes directly on the brain's surface.",
+      "options": {
+        "skull": "Rigid skull",
+        "direct": "No skull"
+      }
+    },
     "layers": {
       "label": "Tissue layers",
       "description": "Number of concentric layers the brain is divided into."
     },
     "resolution": {
       "label": "Mesh resolution",
-      "description": "Points per layer. Higher is more detailed but slower."
+      "description": "Points per layer: 42, 162 or 642. Higher is more detailed but slower."
     }
   },
   "stats": {

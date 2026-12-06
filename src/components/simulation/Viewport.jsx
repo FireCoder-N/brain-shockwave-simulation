@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Select from '../Select.jsx';
 import Hud from './Hud.jsx';
 import HeatLegend from './HeatLegend.jsx';
-import { DISPLAYS, MODELS } from '../../simulations/shared/modes.js';
+import { DISPLAYS, METHODS, MODELS, READY_METHODS } from '../../simulations/shared/modes.js';
 
 // three.js is large: load the 3D view in its own chunk so the rest of the page appears first.
 const Scene3D = lazy(() => import('./Scene3D.jsx'));
@@ -15,10 +15,15 @@ const Scene3D = lazy(() => import('./Scene3D.jsx'));
  * @param {object} props
  * @param {string} props.model
  * @param {(id: string) => void} props.onModelChange
+ * @param {string} props.method
+ * @param {(id: string) => void} props.onMethodChange
  * @param {string} props.display
  * @param {(id: string) => void} props.onDisplayChange
- * @param {Record<string, number>} props.values
+ * @param {import('../../simulations/shared/parameters.js').ParameterValues} props.values
+ * @param {import('react').ComponentProps<typeof Scene3D>['physics']} props.physics
+ *   Simulated mesh to draw; null shows the preview illustration (with a "Preview" badge).
  * @param {{ label: string, value: string, unit: string }[]} props.hud
+ * @param {{ title: string, low: string, high: string } | null} props.legend
  * @param {boolean} props.expanded
  * @param {() => void} props.onToggleExpanded
  * @param {import('react').ReactNode} props.transport
@@ -28,10 +33,14 @@ const Scene3D = lazy(() => import('./Scene3D.jsx'));
 export default function Viewport({
   model,
   onModelChange,
+  method,
+  onMethodChange,
   display,
   onDisplayChange,
   values,
+  physics,
   hud,
+  legend,
   expanded,
   onToggleExpanded,
   transport,
@@ -54,15 +63,29 @@ export default function Viewport({
           options={MODELS.map((m) => ({ value: m, label: t(`models.${m}`) }))}
         />
         <Select
+          label={t('viewport.method')}
+          value={method}
+          onChange={onMethodChange}
+          options={METHODS.map((m) => ({
+            value: m,
+            label: READY_METHODS.includes(m)
+              ? t(`methods.${m}`)
+              : t('viewport.comingSoon', { name: t(`methods.${m}`) }),
+            disabled: !READY_METHODS.includes(m),
+          }))}
+        />
+        <Select
           label={t('viewport.display')}
           value={display}
           onChange={onDisplayChange}
           options={DISPLAYS.map((d) => ({ value: d, label: t(`displays.${d}`) }))}
         />
         <div className="ml-auto flex items-center gap-2">
-          <span className="hidden rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent sm:inline">
-            {t('viewport.preview')}
-          </span>
+          {!physics && (
+            <span className="hidden rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent sm:inline">
+              {t('viewport.preview')}
+            </span>
+          )}
           <button
             type="button"
             onClick={onToggleExpanded}
@@ -109,6 +132,7 @@ export default function Viewport({
             model={/** @type {'sphere' | 'twoLobes'} */ (model)}
             display={/** @type {'heatmap' | 'deformation' | 'force'} */ (display)}
             values={values}
+            physics={physics}
             label={t('viewport.sceneLabel', { model: t(`models.${model}`) })}
           />
         </Suspense>
@@ -116,7 +140,7 @@ export default function Viewport({
         {/* Overlays don't capture the pointer, so dragging still rotates the scene. */}
         <div className="pointer-events-none absolute top-3 left-3 flex flex-col items-start gap-2">
           <Hud items={hud} />
-          {display === 'heatmap' && <HeatLegend />}
+          {legend && <HeatLegend {...legend} />}
         </div>
         {overlay}
       </div>
