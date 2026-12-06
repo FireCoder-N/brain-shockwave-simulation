@@ -43,5 +43,4 @@ from the local shear wavelength λ: v = λ·f, then μ = ρ·v² with ρ = 1000 
 
 ## Open questions
 
-- Our stiffness slider goes up to 10 kPa; should the maximum be raised to ~15 kPa to cover
-  Kruse's white-matter value?
+- Resolved: the stiffness slider now goes up to 15 kPa to cover this value (owner decision).

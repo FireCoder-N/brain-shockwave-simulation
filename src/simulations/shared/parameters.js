@@ -114,7 +114,7 @@ export const PARAMETER_GROUPS = [
         unit: 'kPa',
         scale: 1e3,
         min: 0.5,
-        max: 10,
+        max: 15, // covers white matter at 100 Hz, 13.6 kPa (kruse2008magnetic)
         step: 0.01,
         default: 1.56, // sack2007noninvasive, Table 1: human brain in vivo, 50 Hz
       },

@@ -46,5 +46,4 @@ matches the measurements best, and also gives the most plausible injury predicti
 
 ## Open questions
 
-- The measured 2.06–2.10 GPa values are from 1969/1973 papers we do not have. Good enough to cite
-  through this paper for now?
+- Resolved (for now): the 1969/1973 measurements are cited through this paper (owner decision).
