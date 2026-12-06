@@ -56,7 +56,10 @@ async function pdfText(file) {
     const doc = await task.promise;
     const meta = await doc.getMetadata().catch(() => null);
     let text = JSON.stringify(meta?.info ?? {});
-    if (meta?.metadata) text += ' ' + JSON.stringify(meta.metadata.getAll());
+    // XMP metadata: pdfjs ≥ 5 exposes the raw XML via getRaw(); older versions had getAll().
+    const xmp = meta?.metadata;
+    if (typeof xmp?.getRaw === 'function') text += ' ' + String(xmp.getRaw() ?? '');
+    else if (typeof xmp?.getAll === 'function') text += ' ' + JSON.stringify(xmp.getAll());
     for (let p = 1; p <= Math.min(2, doc.numPages); p++) {
       const content = await (await doc.getPage(p)).getTextContent();
       text += ' ' + content.items.map((it) => ('str' in it ? it.str : '')).join(' ');
