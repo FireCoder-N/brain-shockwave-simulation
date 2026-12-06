@@ -41,8 +41,8 @@ $$
 c_s = \sqrt{\frac{G}{\rho}}
 $$
 
-With $G = 2.4\ \text{kPa}$ and $\rho = 1040\ \text{kg/m}^3$ this gives $c_s \approx 1.5\ \text{m/s}$,
-about walking speed. Pressure (compression) waves are governed mainly by the bulk modulus $K$:
+With $G = 1.56\ \text{kPa}$, measured in the living human brain at 50 Hz (Sack et al., 2007), and
+$\rho = 1040\ \text{kg/m}^3$ this gives $c_s \approx 1.2\ \text{m/s}$, slower than walking speed. Pressure (compression) waves are governed mainly by the bulk modulus $K$:
 
 $$
 c_p = \sqrt{\frac{K + \tfrac43 G}{\rho}} \approx \sqrt{\frac{K}{\rho}}

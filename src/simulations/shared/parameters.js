@@ -31,8 +31,18 @@
 
 const DEG = Math.PI / 180;
 
-/** Radius of the spherical head model [m]. PROVISIONAL. */
-export const HEAD_RADIUS = 0.075;
+/** Mean adult brain mass [kg]: 1341 g, Thai men ≤ 45 yr (n = 299), heymsfield2009differences, Table 1. */
+const BRAIN_MASS = 1.341;
+/** Brain tissue density used to get that mass [kg/m³]: 1.03 kg/L, heymsfield2009differences, p. 41. */
+const BRAIN_MASS_DENSITY = 1030;
+
+/**
+ * Radius of the spherical brain model [m]: the sphere with the same volume as a mean adult brain.
+ *
+ *   V = m / ρ           volume of the brain
+ *   R = ∛(3V / (4π))    radius of a sphere with that volume   (≈ 0.068 m)
+ */
+export const BRAIN_RADIUS = Math.cbrt((3 * (BRAIN_MASS / BRAIN_MASS_DENSITY)) / (4 * Math.PI));
 
 /** @type {ParameterGroup[]} */
 export const PARAMETER_GROUPS = [
@@ -105,8 +115,8 @@ export const PARAMETER_GROUPS = [
         scale: 1e3,
         min: 0.5,
         max: 10,
-        step: 0.1,
-        default: 2.4,
+        step: 0.01,
+        default: 1.56, // sack2007noninvasive, Table 1: human brain in vivo, 50 Hz
       },
       {
         id: 'viscosity',
@@ -115,8 +125,8 @@ export const PARAMETER_GROUPS = [
         scale: 1,
         min: 0,
         max: 20,
-        step: 0.5,
-        default: 5,
+        step: 0.1,
+        default: 3.4, // sack2007noninvasive, Table 1: human brain in vivo, 50 Hz
       },
       {
         id: 'density',

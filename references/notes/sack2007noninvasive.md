@@ -19,7 +19,8 @@ Values are averaged over the whole slice (gray + white matter).
 - Gives **in vivo human** shear modulus and shear viscosity, interpreted **with exactly our
   Kelvin-Voigt model** (μ = G′, η = G″/ω). These are the best-sourced defaults we have for the
   `shearModulus` and `viscosity` parameters.
-- Our current provisional defaults (G = 2.4 kPa, η = 5 Pa·s) are higher than these values.
+- **Adopted:** the 50 Hz values (G = 1.56 kPa, η = 3.4 Pa·s) are the defaults of the
+  `shearModulus` and `viscosity` parameters (`src/simulations/shared/parameters.js`).
 - The paper itself warns that the Voigt model is only an approximation: the measured modulus rises
   with frequency (≈ +33 % from 25 to 50 Hz), which a pure Kelvin-Voigt material cannot reproduce.
 - A punch lasts ~10 ms, i.e. frequency content around ~100 Hz, above the range measured here.

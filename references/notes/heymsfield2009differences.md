@@ -18,8 +18,8 @@ weights), 30 young Korean men (MRI brain volume), 28 Asian men in New York (whol
 - Nothing about mechanics. Useful only for **sizing the head model**: typical adult brain mass
   and the tissue density used to convert volume to mass.
 - An equal-volume sphere for a 1.34 kg brain at 1.03 kg/L has radius
-  r = (3V / 4π)^(1/3) ≈ 6.8 cm (for 1.44 kg: ≈ 6.9 cm). Our provisional `HEAD_RADIUS` is
-  7.5 cm (calculation ours, not from the paper).
+  r = (3V / 4π)^(1/3) ≈ 6.8 cm (for 1.44 kg: ≈ 6.9 cm). **Adopted** as `BRAIN_RADIUS`
+  (calculation ours, not from the paper; uses the 1341 g, ≤ 45 yr group).
 - Caveats: men only, Asian cohorts; the density value is secondary (Snyder et al. 1975, ICRP
   Reference Man).
 
@@ -38,5 +38,4 @@ weights), 30 young Korean men (MRI brain volume), 28 Asian men in New York (whol
 
 ## Open questions
 
-- Should `HEAD_RADIUS` represent the brain (≈ 6.8 cm equal-volume sphere) or the whole head
-  (skull + scalp)? This decides whether to adopt the value above.
+- Resolved: the model sphere represents the brain, not the whole head (owner decision).

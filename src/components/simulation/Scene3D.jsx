@@ -3,7 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { GizmoHelper, GizmoViewport, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { blowGeometry, sphericalBasis } from '../../physics/geometry.js';
-import { HEAD_RADIUS } from '../../simulations/shared/parameters.js';
+import { BRAIN_RADIUS } from '../../simulations/shared/parameters.js';
 import { HEAT_STOPS, heatColor } from '../../simulations/shared/colormap.js';
 import useThemeColors from './useThemeColors.js';
 
@@ -133,7 +133,7 @@ export default function Scene3D({ model, display, values, label }) {
     const g = blowGeometry({
       theta,
       phi,
-      offset: (offset * 0.01) / HEAD_RADIUS, // cm → m → scene units
+      offset: (offset * 0.01) / BRAIN_RADIUS, // cm → m → scene units
       offsetDirection: offsetDirection * DEG,
       radius: 1,
     });

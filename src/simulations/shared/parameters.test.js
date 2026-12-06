@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  HEAD_RADIUS,
+  BRAIN_RADIUS,
   PARAMETERS,
   PRESETS,
   defaultValues,
@@ -30,11 +30,17 @@ describe('parameter definitions', () => {
     }
   });
 
+  it('the brain radius gives the volume of a 1.341 kg brain at 1030 kg/m³', () => {
+    // (4/3)πR³ = m / ρ  →  R ≈ 6.77 cm
+    expect((4 / 3) * Math.PI * BRAIN_RADIUS ** 3).toBeCloseTo(1.341 / 1030, 9);
+    expect(BRAIN_RADIUS).toBeCloseTo(0.0677, 4);
+  });
+
   it('the largest offset still hits the head', () => {
     const offset = /** @type {import('./parameters.js').ParameterDef} */ (
       PARAMETERS.find((p) => p.id === 'offset')
     );
-    expect(offset.max * offset.scale).toBeLessThan(HEAD_RADIUS);
+    expect(offset.max * offset.scale).toBeLessThan(BRAIN_RADIUS);
   });
 });
 
