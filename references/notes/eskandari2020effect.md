@@ -42,6 +42,5 @@ attribute to tissue damage beyond the injury threshold.
 
 ## Open questions
 
-- Which bulk modulus K should we use for impact loading? Needs a source that measures it at high
-  rates (none of the current papers do).
-- Do we want an injury-threshold overlay? If yes, add Bain & Meaney 2000 to the references.
+- Bulk modulus for impact loading: see `ganpule2017effect` (measured K ≈ 2.1 GPa).
+- Injury threshold: the original source is now in the references (`bain2000tissue`).

@@ -136,7 +136,7 @@ export const PARAMETER_GROUPS = [
         min: 1000,
         max: 1100,
         step: 5,
-        default: 1040,
+        default: BRAIN_MASS_DENSITY, // 1030 kg/m³, heymsfield2009differences, p. 41
         advanced: true,
       },
     ],

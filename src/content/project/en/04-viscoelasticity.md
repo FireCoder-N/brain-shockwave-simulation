@@ -42,12 +42,16 @@ c_s = \sqrt{\frac{G}{\rho}}
 $$
 
 With $G = 1.56\ \text{kPa}$, measured in the living human brain at 50 Hz (Sack et al., 2007), and
-$\rho = 1040\ \text{kg/m}^3$ this gives $c_s \approx 1.2\ \text{m/s}$, slower than walking speed. Pressure (compression) waves are governed mainly by the bulk modulus $K$:
+$\rho = 1030\ \text{kg/m}^3$ (Heymsfield et al., 2009) this gives $c_s \approx 1.2\ \text{m/s}$,
+slower than walking speed. Pressure (compression) waves are governed mainly by the bulk modulus
+$K$:
 
 $$
 c_p = \sqrt{\frac{K + \tfrac43 G}{\rho}} \approx \sqrt{\frac{K}{\rho}}
 $$
 
-For brain tissue, which is mostly water, this is roughly $1500\ \text{m/s}$. _[citation needed]_
-A blow therefore launches a fast pressure wave that crosses a 15 cm head in about a tenth of a
-millisecond, and a slow shear wave that needs around a tenth of a second.
+Brain tissue is mostly water and resists compression almost as strongly: measurements give
+$K \approx 2.1\ \text{GPa}$ (as summarized by Ganpule et al., 2017), so $c_p \approx 1400\ \text{m/s}$,
+about a thousand times faster than the shear wave. A blow therefore launches a fast pressure wave
+that crosses the 13.5 cm wide brain in about a tenth of a millisecond, and a slow shear wave that
+needs around a tenth of a second.
