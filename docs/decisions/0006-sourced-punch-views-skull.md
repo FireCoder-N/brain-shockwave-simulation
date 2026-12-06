@@ -1,6 +1,6 @@
 # 0006. Sourced punch values, strain/displacement views, cut view, skull outline
 
-- Status: accepted
+- Status: accepted (no-skull decision superseded by [0007](0007-direct-impact-model.md))
 - Date: 2026-12-06
 - Supersedes parts of [0005](0005-spring-network-engine.md): the skull/no-skull choice and the
   three original displays.

@@ -46,7 +46,8 @@
     }
   },
   "models": {
-    "sphere": "Sphere",
+    "directImpact": "Direct impact (sphere)",
+    "brainInSkull": "Brain in skull (sphere)",
     "twoLobes": "Two lobes"
   },
   "methods": {

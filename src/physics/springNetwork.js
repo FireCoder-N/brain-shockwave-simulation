@@ -72,8 +72,9 @@ export function springConstants(restLength, G, eta) {
  * @param {Float64Array} p.k     Spring stiffness per spring [N/m]
  * @param {Float64Array} p.c     Damping coefficient per spring [N·s/m]
  * @param {Driver} [p.driver]    Nodes with prescribed motion
- * @param {(t: number, force: Float64Array) => void} [p.externalForce]
- *   Adds external forces [N] into `force` (3N entries, already holding the spring forces).
+ * @param {(t: number, force: Float64Array, y: Float64Array) => void} [p.externalForce]
+ *   Adds external forces [N] into `force` (3N entries, already holding the spring forces);
+ *   y is the current state.
  * @returns {(t: number, y: Float64Array) => Float64Array}
  */
 export function networkDerivative({ network, k, c, driver, externalForce }) {
@@ -110,7 +111,7 @@ export function networkDerivative({ network, k, c, driver, externalForce }) {
       force[b + 1] -= F * uy;
       force[b + 2] -= F * uz;
     }
-    externalForce?.(t, force);
+    externalForce?.(t, force, y);
 
     // v̇ = a = F / m
     for (let n = 0; n < N; n++) {

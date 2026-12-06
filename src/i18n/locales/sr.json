@@ -46,7 +46,8 @@
     }
   },
   "models": {
-    "sphere": "Сфера",
+    "directImpact": "Директан удар (сфера)",
+    "brainInSkull": "Мозак у лобањи (сфера)",
     "twoLobes": "Два режња"
   },
   "methods": {

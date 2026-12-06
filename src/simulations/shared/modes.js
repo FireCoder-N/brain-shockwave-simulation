@@ -1,15 +1,20 @@
 /**
  * Simulation modes, kept on independent axes (labels: models.<id> / methods.<id> /
  * displays.<id> in the translation files):
- * - MODELS change the geometry and restart the simulation.
+ * - MODELS change the geometry or how the punch is applied, and restart the simulation.
  * - METHODS choose the physics engine and restart the simulation.
  * - DISPLAYS only change how the same simulation is drawn, and can switch live.
  */
 
-export const MODELS = ['sphere', 'twoLobes'];
+/**
+ * directImpact: the punch dents the skull locally and the dent presses on a gel-like brain held
+ * in place (no head motion). brainInSkull: the punch throws the head and the brain lags behind
+ * inside it. See springNetwork/engine.js.
+ */
+export const MODELS = ['directImpact', 'brainInSkull', 'twoLobes'];
 
 /** Models the physics engines can simulate; the others are listed as "coming soon". */
-export const SIMULATED_MODELS = ['sphere'];
+export const SIMULATED_MODELS = ['directImpact', 'brainInSkull'];
 
 export const METHODS = ['springNetwork', 'tetrahedral', 'radial'];
 
