@@ -1,90 +1,20 @@
-import { useEffect, useMemo } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { GizmoHelper, GizmoViewport, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { blowGeometry, sphericalBasis } from '../../physics/geometry.js';
 import { BRAIN_RADIUS } from '../../simulations/shared/parameters.js';
-import { HEAT_STOPS, heatColor } from '../../simulations/shared/colormap.js';
+import { HEAT_STOPS } from '../../simulations/shared/colormap.js';
 import useThemeColors from './useThemeColors.js';
 import NetworkView from './NetworkView.jsx';
+import SkullModel from './SkullModel.jsx';
 
 // Scene uses the physics head frame directly: x = front, y = left, z = up.
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
 const DEG = Math.PI / 180;
-/** Sphere detail of the PREVIEW drawings (models without physics yet). */
-const PREVIEW_SEGMENTS = 48;
 
-/** @typedef {{ center: [number, number, number], scale: [number, number, number] }} Shape */
-
-/** Scene units: head radius = 1. Lobes are ellipsoids left (+y) and right (−y) of the midline. */
-const SHAPES = {
-  /** @type {Shape[]} */
-  sphere: [{ center: [0, 0, 0], scale: [1, 1, 1] }],
-  /** @type {Shape[]} */
-  twoLobes: [
-    { center: [0, 0.5, 0], scale: [1, 0.47, 0.85] },
-    { center: [0, -0.5, 0], scale: [1, 0.47, 0.85] },
-  ],
-};
-
-/** @param {Shape} shape @param {number} size  1 = outer surface @param {number} segments */
-function shapeGeometry(shape, size, segments) {
-  const g = new THREE.SphereGeometry(1, segments, Math.max(6, Math.round(segments * 0.75)));
-  g.scale(shape.scale[0] * size, shape.scale[1] * size, shape.scale[2] * size);
-  g.translate(...shape.center);
-  return g;
-}
-
-/** Dispose GPU resources when a memoized object is replaced or unmounted. @param {{ dispose(): void }} obj */
-function useDispose(obj) {
-  useEffect(() => () => obj.dispose(), [obj]);
-}
-
-/**
- * PREVIEW coloring: stress falls off with distance from the impact point.
- * Placeholder until the physics engine provides real values.
- * @param {{ shape: Shape, segments: number, hit: number[] | null }} props
- */
-function HeatPart({ shape, segments, hit }) {
-  const geometry = useMemo(() => {
-    const g = shapeGeometry(shape, 1, segments);
-    const pos = g.attributes.position;
-    const colors = new Float32Array(pos.count * 3);
-    const c = new THREE.Color();
-    for (let i = 0; i < pos.count; i++) {
-      const d = hit
-        ? Math.hypot(pos.getX(i) - hit[0], pos.getY(i) - hit[1], pos.getZ(i) - hit[2])
-        : 2;
-      const [r, gr, b] = heatColor(1 - d / 2);
-      c.setRGB(r / 255, gr / 255, b / 255, THREE.SRGBColorSpace);
-      colors.set([c.r, c.g, c.b], i * 3);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    return g;
-  }, [shape, segments, hit]);
-  useDispose(geometry);
-  return (
-    <mesh geometry={geometry}>
-      <meshLambertMaterial vertexColors />
-    </mesh>
-  );
-}
-
-/** @param {{ shape: Shape, size: number, segments: number, color: string, opacity: number, wireframe?: boolean }} props */
-function ShellPart({ shape, size, segments, color, opacity, wireframe = false }) {
-  const geometry = useMemo(() => shapeGeometry(shape, size, segments), [shape, size, segments]);
-  useDispose(geometry);
-  return (
-    <mesh geometry={geometry}>
-      {wireframe ? (
-        <meshBasicMaterial color={color} wireframe transparent opacity={opacity} />
-      ) : (
-        <meshLambertMaterial color={color} transparent opacity={opacity} depthWrite={false} />
-      )}
-    </mesh>
-  );
-}
+/** @typedef {import('./NetworkView.jsx').CutPlanes} CutPlanes */
 
 const UP = new THREE.Vector3(0, 1, 0); // cylinder/cone geometry axis
 
@@ -114,21 +44,79 @@ function Arrow({ origin, dir, length, color, radius = 0.02, head = 0.16 }) {
 }
 
 /**
+ * Point the cut planes at the camera. The cut goes through the center (the orbit target),
+ * perpendicular to the viewing direction n̂ (unit vector from the center toward the camera).
+ * three.js keeps the points p where  normal·p + constant ≥ 0  for every plane, so:
+ *   half:  −n̂·p ≥ 0           keeps the far half (the near half is cut away)
+ *   slab:  −n̂·p + h ≥ 0  and  n̂·p + h ≥ 0   keeps a slice of half-width h around the cut
+ *
+ * @param {CutPlanes} planes @param {THREE.Vector3} toCamera
+ * @param {number} h  Slab half-width [scene units]
+ */
+function aimCut(planes, toCamera, h) {
+  const n = toCamera.clone().normalize();
+  planes.half[0].set(n.clone().negate(), 0);
+  planes.slab[0].set(n.clone().negate(), h);
+  planes.slab[1].set(n, h);
+}
+
+/** Keeps the cut planes facing the camera, every rendered frame. @param {{ planes: CutPlanes, slabHalfWidth: number }} props */
+function CutUpdater({ planes, slabHalfWidth }) {
+  useFrame(({ camera }) => aimCut(planes, camera.position, slabHalfWidth));
+  return null;
+}
+
+/**
+ * Move the camera, at its current distance, to look along the axis n̂ = r̂ × ẑ (r̂: where the
+ * blow comes from). Then the cut plane contains both the blow line and the vertical axis, e.g. a
+ * blow from the left (r̂ = +y) is seen from the front (n̂ = +x) and cut along the y-z plane.
+ * A blow from straight above or below (r̂ ∥ ẑ) is seen from the front.
+ *
+ * @param {THREE.Camera} camera
+ * @param {{ update(): void, target: THREE.Vector3 } | null} controls
+ * @param {number[]} rHat
+ */
+function alignCamera(camera, controls, rHat) {
+  const n = new THREE.Vector3(...rHat).cross(new THREE.Vector3(0, 0, 1));
+  if (n.lengthSq() < 1e-12) n.set(1, 0, 0);
+  camera.position.copy(n.normalize().multiplyScalar(camera.position.length()));
+  controls?.target.set(0, 0, 0);
+  controls?.update();
+}
+
+/** Aligns the camera with the blow whenever `request` changes (and is not 0). @param {{ request: number, rHat: number[] }} props */
+function CameraAligner({ request, rHat }) {
+  const camera = useThree((s) => s.camera);
+  const controls = /** @type {any} */ (useThree((s) => s.controls));
+  const invalidate = useThree((s) => s.invalidate);
+  const rHatRef = useRef(rHat);
+  useEffect(() => {
+    rHatRef.current = rHat;
+  }, [rHat]);
+  useEffect(() => {
+    if (!request) return;
+    alignCamera(camera, controls, rHatRef.current);
+    invalidate();
+  }, [request, camera, controls, invalidate]);
+  return null;
+}
+
+/**
  * Interactive 3D view: orbit with mouse/touch, Blender-style axis gizmo (click an axis to view
- * along it). Shows the head model, the selected display mode and the incoming blow.
+ * along it). Shows the skull outline, the simulated brain in the selected display and the
+ * incoming blow.
  *
  * @param {object} props
- * @param {'sphere' | 'twoLobes'} props.model
- * @param {'heatmap' | 'deformation' | 'force'} props.display
+ * @param {'strain' | 'displacement'} props.display
  * @param {Record<string, number | string>} props.values  Display-unit parameter values.
- * @param {{ topology: import('../../simulations/springNetwork/engine.js').Topology, frame: import('../../simulations/springNetwork/engine.js').Frame | null, maxima: { displacement: number, strain: number, tension: number } } | null} props.physics
- *   Simulated mesh to draw; null shows the preview illustration instead.
+ * @param {{ topology: import('../../simulations/springNetwork/engine.js').Topology, frame: import('../../simulations/springNetwork/engine.js').Frame | null, maxima: { displacement: number, strain: number } } | null} props.physics
+ *   Simulated mesh to draw.
+ * @param {boolean} props.cut  Cut away the half of the brain facing the camera.
+ * @param {number} props.alignRequest  Changes (from 0) each time the camera should align with the blow.
  * @param {string} props.label  Accessible description.
  */
-export default function Scene3D({ model, display, values, physics, label }) {
+export default function Scene3D({ display, values, physics, cut, alignRequest, label }) {
   const colors = useThemeColors();
-  const shapes = SHAPES[model] ?? SHAPES.sphere;
-  const segments = PREVIEW_SEGMENTS;
   const layers = Number(values.layers);
   const [impactPolar, impactAzimuth, offset, offsetDirection] = [
     'impactPolar',
@@ -157,23 +145,16 @@ export default function Scene3D({ model, display, values, physics, label }) {
 
   const { direction, hitPoint, basis, start: blowStart } = blow;
 
-  const fan = useMemo(() => {
-    if (!hitPoint) return [];
-    const { thetaHat, phiHat } = basis;
-    return [
-      [0, phiHat],
-      [-35, phiHat],
-      [35, phiHat],
-      [-35, thetaHat],
-      [35, thetaHat],
-    ].map(([a, e]) => {
-      const r = /** @type {number} */ (a) * DEG;
-      const dir = direction.map(
-        (d, i) => Math.cos(r) * d + Math.sin(r) * /** @type {number[]} */ (e)[i],
-      );
-      return { dir, length: 1.5 * Math.cos(r) + 0.1 };
-    });
-  }, [hitPoint, direction, basis]);
+  // Cut planes (updated in place by CutUpdater); the slab is one layer thick.
+  const planes = useMemo(
+    () =>
+      /** @type {CutPlanes} */ ({
+        half: [new THREE.Plane()],
+        slab: [new THREE.Plane(), new THREE.Plane()],
+      }),
+    [],
+  );
+  const slabHalfWidth = 0.5 / Math.max(1, layers);
 
   return (
     <div role="img" aria-label={label} className="absolute inset-0">
@@ -182,11 +163,17 @@ export default function Scene3D({ model, display, values, physics, label }) {
         frameloop="demand"
         dpr={[1, 2]}
         gl={{ alpha: true, antialias: true }}
+        onCreated={({ gl }) => {
+          gl.localClippingEnabled = true; // lets materials use clippingPlanes (the cut view)
+        }}
         camera={{ position: [2.7, 2.0, 1.4], fov: 40, near: 0.1, far: 100 }}
       >
         {/* Lighting never brightens a color above its true value (max 0.8π + 0.2π = π). */}
         <ambientLight intensity={0.8 * Math.PI} />
         <directionalLight position={[3, 2, 4]} intensity={0.2 * Math.PI} />
+
+        <CutUpdater planes={planes} slabHalfWidth={slabHalfWidth} />
+        <CameraAligner request={alignRequest} rHat={basis.rHat} />
 
         {physics && (
           <NetworkView
@@ -195,64 +182,13 @@ export default function Scene3D({ model, display, values, physics, label }) {
             display={display}
             maxima={physics.maxima}
             neutralColor={colors.surface2}
+            cut={cut ? planes : null}
           />
         )}
 
-        {!physics &&
-          display === 'heatmap' &&
-          shapes.map((s, i) => <HeatPart key={i} shape={s} segments={segments} hit={hitPoint} />)}
-
-        {!physics &&
-          display === 'deformation' &&
-          shapes.map((s, i) => (
-            <group key={i}>
-              <ShellPart
-                shape={s}
-                size={1}
-                segments={segments}
-                color={colors.surface2}
-                opacity={0.35}
-              />
-              {Array.from({ length: layers }, (_, k) => (k + 1) / layers).map((size) => (
-                <ShellPart
-                  key={size}
-                  shape={s}
-                  size={size}
-                  segments={Math.max(8, Math.round(segments / 2))}
-                  color={colors.accent}
-                  opacity={0.2 + 0.5 * size}
-                  wireframe
-                />
-              ))}
-            </group>
-          ))}
-
-        {!physics && display === 'force' && (
-          <>
-            {shapes.map((s, i) => (
-              <ShellPart
-                key={i}
-                shape={s}
-                size={1}
-                segments={segments}
-                color={colors.surface2}
-                opacity={0.45}
-              />
-            ))}
-            {hitPoint &&
-              fan.map((a, i) => (
-                <Arrow
-                  key={i}
-                  origin={hitPoint}
-                  dir={a.dir}
-                  length={a.length}
-                  color={colors.accent}
-                  radius={0.014}
-                  head={0.12}
-                />
-              ))}
-          </>
-        )}
+        <Suspense fallback={null}>
+          <SkullModel color={colors.fg} clippingPlanes={cut ? planes.half : []} />
+        </Suspense>
 
         {/* Incoming blow */}
         <Arrow

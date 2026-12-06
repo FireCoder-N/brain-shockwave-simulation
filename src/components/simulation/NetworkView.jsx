@@ -38,8 +38,8 @@ function writeHeat(out, index, t) {
  * @param {Int32Array} buffers.interior  Node index of each ball
  * @param {Topology} topology
  * @param {Frame | null} frame
- * @param {'heatmap' | 'deformation' | 'force'} display
- * @param {{ displacement: number, strain: number, tension: number }} maxima
+ * @param {'strain' | 'displacement'} display
+ * @param {{ displacement: number, strain: number }} maxima
  */
 function writeFrame({ surface, balls, lines, interior }, topology, frame, display, maxima) {
   const { nodeCount: N, springA, springB } = topology;
@@ -73,11 +73,11 @@ function writeFrame({ surface, balls, lines, interior }, topology, frame, displa
   if (balls.instanceColor) balls.instanceColor.needsUpdate = true;
   balls.computeBoundingSphere();
 
-  // Springs: heat by |strain| or |tension|.
+  // Springs: heat by |strain|.
   const linePosition = /** @type {Float32Array} */ (lines.attributes.position.array);
   const lineColor = /** @type {Float32Array} */ (lines.attributes.color.array);
-  const values = display === 'force' ? frame?.tension : frame?.strain;
-  const top = display === 'force' ? maxima.tension : maxima.strain;
+  const values = frame?.strain;
+  const top = maxima.strain;
   for (let e = 0; e < springA.length; e++) {
     const [a, b] = [springA[e], springB[e]];
     for (let i = 0; i < 3; i++) {
@@ -94,19 +94,37 @@ function writeFrame({ surface, balls, lines, interior }, topology, frame, displa
 }
 
 /**
+ * Clipping planes of the cut view (see Scene3D): `half` removes the half facing the camera,
+ * `slab` keeps only a thin slice through the center.
+ * @typedef {{ half: THREE.Plane[], slab: THREE.Plane[] }} CutPlanes
+ */
+
+/** @type {THREE.Plane[]} */
+const NO_PLANES = [];
+
+/**
+ * Give the balls' material the cut planes (outside the component: three.js objects are mutable).
+ * @param {THREE.InstancedMesh} balls @param {THREE.Plane[]} planes
+ */
+function clipBalls(balls, planes) {
+  /** @type {THREE.Material} */ (balls.material).clippingPlanes = planes;
+}
+
+/**
  * Draws the simulated brain mesh for one frame:
- * - heatmap:      translucent surface + interior nodes colored by displacement
- * - deformation:  springs colored by strain
- * - force:        springs colored by tension
+ * - strain:        springs colored by |strain| (with the cut: a one-layer slice)
+ * - displacement:  translucent surface + interior nodes colored by displacement
+ *                  (with the cut: the far half)
  *
  * @param {object} props
  * @param {Topology} props.topology
  * @param {Frame | null} props.frame  null = at rest
- * @param {'heatmap' | 'deformation' | 'force'} props.display
- * @param {{ displacement: number, strain: number, tension: number }} props.maxima  Color-scale tops
+ * @param {'strain' | 'displacement'} props.display
+ * @param {{ displacement: number, strain: number }} props.maxima  Color-scale tops
  * @param {string} props.neutralColor  Surface color when it isn't heat-colored
+ * @param {CutPlanes | null} props.cut  Cut planes, or null for the whole brain
  */
-export default function NetworkView({ topology, frame, display, maxima, neutralColor }) {
+export default function NetworkView({ topology, frame, display, maxima, neutralColor, cut }) {
   const invalidate = useThree((state) => state.invalidate);
   const { nodeCount: N, shellOf, springA, surfaceFaces } = topology;
 
@@ -156,26 +174,47 @@ export default function NetworkView({ topology, frame, display, maxima, neutralC
     [surface, lines, balls],
   );
 
+  const halfPlanes = cut ? cut.half : NO_PLANES;
+  const slabPlanes = cut ? cut.slab : NO_PLANES;
+  useLayoutEffect(() => {
+    clipBalls(balls, halfPlanes);
+    invalidate();
+  }, [balls, halfPlanes, invalidate]);
+
   // Copy the frame into the GPU buffers.
   useLayoutEffect(() => {
     writeFrame({ surface, balls, lines, interior }, topology, frame, display, maxima);
     invalidate();
   }, [frame, display, maxima, topology, surface, balls, interior, lines, invalidate]);
 
-  return display === 'heatmap' ? (
+  return display === 'displacement' ? (
     <>
       <primitive object={balls} />
       <mesh geometry={surface}>
-        <meshLambertMaterial vertexColors transparent opacity={0.3} depthWrite={false} />
+        <meshLambertMaterial
+          vertexColors
+          transparent
+          opacity={0.3}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+          clippingPlanes={halfPlanes}
+        />
       </mesh>
     </>
   ) : (
     <>
       <lineSegments geometry={lines}>
-        <lineBasicMaterial vertexColors />
+        <lineBasicMaterial vertexColors clippingPlanes={slabPlanes} />
       </lineSegments>
       <mesh geometry={surface}>
-        <meshLambertMaterial color={neutralColor} transparent opacity={0.15} depthWrite={false} />
+        <meshLambertMaterial
+          color={neutralColor}
+          transparent
+          opacity={0.15}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+          clippingPlanes={halfPlanes}
+        />
       </mesh>
     </>
   );

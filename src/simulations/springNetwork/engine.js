@@ -4,24 +4,18 @@
  *
  * Pure JavaScript (no React, no DOM), so it runs in a Web Worker and in tests alike.
  *
- * Two ways for the punch to reach the brain (the "loading" choice):
+ * How the punch reaches the brain: the brain's outer surface is glued to a rigid skull. The fist
+ * hits the whole head (mass M, inertia I), which gains Δv = J/M and, for an off-center blow, a
+ * spin Δω = J·(o × d̂)/I (impact.js), following the force pulse (rigidMotion.js). The brain's
+ * inside lags behind and catches up through its springs.
  *
- *   skull   The brain's outer surface is glued to a rigid skull. The fist hits the whole head
- *           (mass M, inertia I), which gains Δv = J/M and, for an off-center blow, a spin
- *           Δω = J·(o × d̂)/I (impact.js), following the force pulse (rigidMotion.js). The
- *           brain's inside lags behind and catches up through its springs.
- *
- *   direct  No skull: the force pulse F(t) pushes on the brain surface, spread evenly over the
- *           outer nodes within CONTACT_RADIUS of the hit point. The target of the collision is
- *           the brain alone.
- *
- * What the frames show is the motion RELATIVE to the head: in skull mode positions are
- * expressed in the skull's own frame; in direct mode the center of mass is subtracted. So the
- * view stays still and shows deformation instead of the whole head flying away.
+ * What the frames show is the motion RELATIVE to the head: positions are expressed in the
+ * skull's own frame, so the view stays still and shows deformation instead of the whole head
+ * flying away.
  */
 
 import { blowGeometry } from '../../physics/geometry.js';
-import { collisionImpulse, headKick, peakForce, pulseForce } from '../../physics/impact.js';
+import { collisionImpulse, headKick, peakForce } from '../../physics/impact.js';
 import { rk4Step } from '../../physics/integrators.js';
 import { attachedPoint, skullState, toSkullFrame } from '../../physics/rigidMotion.js';
 import { buildShellMesh } from '../../physics/shellMesh.js';
@@ -31,13 +25,7 @@ import {
   springMeasures,
   stableTimeStep,
 } from '../../physics/springNetwork.js';
-import {
-  BRAIN_RADIUS,
-  CONTACT_DURATION,
-  CONTACT_RADIUS,
-  HEAD_INERTIA,
-  HEAD_MASS,
-} from '../shared/parameters.js';
+import { BRAIN_RADIUS, headInertia } from '../shared/parameters.js';
 import { FRAME_DT } from '../shared/playback.js';
 
 /** @typedef {[number, number, number]} Vec3 */
@@ -48,10 +36,8 @@ import { FRAME_DT } from '../shared/playback.js';
  * @property {Float32Array} positions      Node positions relative to the head [m]
  * @property {Float32Array} displacement   Distance of each node from its rest place [m]
  * @property {Float32Array} strain         Spring strain ε [-]
- * @property {Float32Array} tension        Spring tension F [N]
  * @property {number} maxDisplacement      [m]
  * @property {number} maxStrain            Largest |ε| [-]
- * @property {number} maxTension           Largest |F| [N]
  */
 
 /**
@@ -96,16 +82,13 @@ export function restTopology(si) {
 }
 
 /**
- * @param {object} p
- * @param {Record<string, number>} p.si   Parameters in SI units (see toSI in parameters.js)
- * @param {string} p.loading              'skull' | 'direct'
+ * @param {Record<string, number>} si  Parameters in SI units (see toSI in parameters.js)
  */
-export function createSpringRun({ si, loading }) {
+export function createSpringRun(si) {
   // --- Mesh and material ------------------------------------------------------------------
   const mesh = brainMesh(si);
   const { nodeCount: N, positions: rest, masses, outerNodes } = mesh;
   const { k, c } = springConstants(mesh.restLength, si.shearModulus, si.viscosity);
-  const brainMass = masses.reduce((sum, m) => sum + m, 0);
 
   // --- The blow ---------------------------------------------------------------------------
   const blow = blowGeometry({
@@ -115,68 +98,40 @@ export function createSpringRun({ si, loading }) {
     offsetDirection: si.offsetDirection,
     radius: BRAIN_RADIUS,
   });
-  const T = CONTACT_DURATION;
-  const targetMass = loading === 'skull' ? HEAD_MASS : brainMass;
+  const T = si.contactDuration; // contact duration [s]
+  const M = si.headMass; // head mass [kg]
   // J_eff = (1 − g)·μ·v
-  const J = (1 - si.guard) * collisionImpulse(si.fistMass, si.punchSpeed, targetMass);
+  const J = (1 - si.guard) * collisionImpulse(si.fistMass, si.punchSpeed, M);
 
-  /** @type {import('../../physics/springNetwork.js').Driver | undefined} */
-  let driver;
-  /** @type {((t: number, force: Float64Array) => void) | undefined} */
-  let externalForce;
-  /** @type {Parameters<typeof skullState>[0] | null} */
-  let kick = null;
-
-  if (loading === 'skull') {
-    const { deltaV, deltaOmega } = headKick({
-      J,
-      direction: blow.direction,
-      offsetVector: blow.offsetVector,
-      headMass: HEAD_MASS,
-      headInertia: HEAD_INERTIA,
-    });
-    kick = { deltaV, deltaOmega, duration: T };
-    const skullKick = kick;
-    const anchors = Array.from(
-      outerNodes,
-      (n) => /** @type {Vec3} */ ([rest[3 * n], rest[3 * n + 1], rest[3 * n + 2]]),
-    );
-    // The skull state is the same for all nodes at one time: compute it once per time value.
-    let cachedTime = NaN;
-    let skull = skullState(skullKick, 0);
-    driver = {
-      nodes: outerNodes,
-      motion: (t, i) => {
-        if (t !== cachedTime) {
-          skull = skullState(skullKick, t);
-          cachedTime = t;
-        }
-        return attachedPoint(skull, anchors[i]);
-      },
-    };
-  } else {
-    // Contact patch: outer nodes within CONTACT_RADIUS of the hit point (at least the nearest).
-    const hit = blow.hitPoint ?? blow.offsetVector;
-    const distance = (/** @type {number} */ n) =>
-      Math.hypot(rest[3 * n] - hit[0], rest[3 * n + 1] - hit[1], rest[3 * n + 2] - hit[2]);
-    let patch = Array.from(outerNodes).filter((n) => distance(n) <= CONTACT_RADIUS);
-    if (patch.length === 0) {
-      patch = [
-        Array.from(outerNodes).reduce((best, n) => (distance(n) < distance(best) ? n : best)),
-      ];
-    }
-    const d = blow.direction;
-    externalForce = (t, force) => {
-      const share = pulseForce(J, T, t) / patch.length; // each patch node gets F(t)/n
-      for (const n of patch) {
-        force[3 * n] += share * d[0];
-        force[3 * n + 1] += share * d[1];
-        force[3 * n + 2] += share * d[2];
+  // The head's motion after the kick, and the outer nodes that ride along with the skull.
+  const { deltaV, deltaOmega } = headKick({
+    J,
+    direction: blow.direction,
+    offsetVector: blow.offsetVector,
+    headMass: M,
+    headInertia: headInertia(M),
+  });
+  const kick = { deltaV, deltaOmega, duration: T };
+  const anchors = Array.from(
+    outerNodes,
+    (n) => /** @type {Vec3} */ ([rest[3 * n], rest[3 * n + 1], rest[3 * n + 2]]),
+  );
+  // The skull state is the same for all nodes at one time: compute it once per time value.
+  let cachedTime = NaN;
+  let skull = skullState(kick, 0);
+  /** @type {import('../../physics/springNetwork.js').Driver} */
+  const driver = {
+    nodes: outerNodes,
+    motion: (t, i) => {
+      if (t !== cachedTime) {
+        skull = skullState(kick, t);
+        cachedTime = t;
       }
-    };
-  }
+      return attachedPoint(skull, anchors[i]);
+    },
+  };
 
-  const f = networkDerivative({ network: mesh, k, c, driver, externalForce });
+  const f = networkDerivative({ network: mesh, k, c, driver });
 
   // --- Time stepping ----------------------------------------------------------------------
   // Whole RK4 steps per frame, each no larger than the stable step.
@@ -193,21 +148,10 @@ export function createSpringRun({ si, loading }) {
     const positions = new Float32Array(3 * N);
     const displacement = new Float32Array(N);
 
-    if (kick) {
-      const skull = skullState(kick, time);
-      for (let n = 0; n < N; n++) {
-        const x = /** @type {Vec3} */ ([y[3 * n], y[3 * n + 1], y[3 * n + 2]]);
-        positions.set(toSkullFrame(skull, x), 3 * n);
-      }
-    } else {
-      // Center of mass:  x_cm = Σ m·x / Σ m
-      const cm = [0, 0, 0];
-      for (let n = 0; n < N; n++) {
-        for (let i = 0; i < 3; i++) cm[i] += (masses[n] * y[3 * n + i]) / brainMass;
-      }
-      for (let n = 0; n < N; n++) {
-        for (let i = 0; i < 3; i++) positions[3 * n + i] = y[3 * n + i] - cm[i];
-      }
+    const skullNow = skullState(kick, time);
+    for (let n = 0; n < N; n++) {
+      const x = /** @type {Vec3} */ ([y[3 * n], y[3 * n + 1], y[3 * n + 2]]);
+      positions.set(toSkullFrame(skullNow, x), 3 * n);
     }
 
     let maxDisplacement = 0;
@@ -220,26 +164,16 @@ export function createSpringRun({ si, loading }) {
       maxDisplacement = Math.max(maxDisplacement, displacement[n]);
     }
 
-    const measures = springMeasures(mesh, k, c, y);
-    const strain = Float32Array.from(measures.strain);
-    const tension = Float32Array.from(measures.tension);
-    const maxAbs = (/** @type {Float32Array} */ a) =>
-      a.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    const strain = Float32Array.from(springMeasures(mesh, k, c, y).strain);
+    const maxStrain = strain.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
 
-    return {
-      time,
-      positions,
-      displacement,
-      strain,
-      tension,
-      maxDisplacement,
-      maxStrain: maxAbs(strain),
-      maxTension: maxAbs(tension),
-    };
+    return { time, positions, displacement, strain, maxDisplacement, maxStrain };
   }
 
   return {
     topology: topologyOf(mesh),
+    /** Total brain mass Σ m [kg]. */
+    brainMass: masses.reduce((sum, m) => sum + m, 0),
     /** Summary numbers that are known before running. */
     summary: {
       impulse: J, // [N·s]

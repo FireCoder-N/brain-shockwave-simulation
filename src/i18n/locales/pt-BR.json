@@ -24,10 +24,13 @@
     "model": "Modelo",
     "method": "Método",
     "display": "Visualização",
-    "preview": "Prévia · física ainda não conectada",
     "comingSoon": "{{name}} (em breve)",
     "expand": "Ampliar simulação",
     "collapse": "Sair da tela cheia (Esc)",
+    "cut": "Vista em corte",
+    "cutTitle": "Oculta a metade do cérebro voltada para você",
+    "alignToHit": "Alinhar ao golpe",
+    "alignToHitTitle": "Olhe de lado, para que o corte acompanhe a direção do golpe",
     "loading3d": "Carregando visualização 3D…",
     "sceneLabel": "Visualização 3D do modelo {{model}}. Arraste para girar, use a rolagem para aproximar.",
     "miss": "Com este deslocamento o golpe não atinge a cabeça.",
@@ -37,12 +40,9 @@
       "time": "Tempo"
     },
     "legend": {
-      "stress": "Tensão",
-      "low": "baixa",
-      "high": "alta",
       "displacement": "Deslocamento",
       "strain": "Deformação",
-      "tension": "Tensão nas molas"
+      "threshold": "Limiar de lesão"
     }
   },
   "models": {
@@ -55,9 +55,9 @@
     "radial": "Ondas radiais"
   },
   "displays": {
-    "heatmap": "Mapa de tensão",
-    "deformation": "Deformação",
-    "force": "Propagação da força"
+    "strain": "Deformação",
+    "displacement": "Deslocamento",
+    "pressure": "Pressão"
   },
   "transport": {
     "controls": "Controles de reprodução",
@@ -130,6 +130,10 @@
       "label": "Massa efetiva do punho",
       "description": "Massa do punho e do braço que participa do impacto."
     },
+    "contactDuration": {
+      "label": "Tempo de contato",
+      "description": "Quanto tempo o punho fica em contato com a cabeça. Um contato mais curto dá um pico de força mais agudo e mais alto."
+    },
     "shearModulus": {
       "label": "Rigidez",
       "description": "Resistência à mudança de forma. Tecido mais mole se deforma mais."
@@ -142,13 +146,9 @@
       "label": "Densidade",
       "description": "Massa por unidade de volume do tecido."
     },
-    "loading": {
-      "label": "Crânio",
-      "description": "Com um crânio rígido, o golpe move a cabeça inteira e o cérebro fica para trás. Sem ele, o punho empurra diretamente a superfície do cérebro.",
-      "options": {
-        "skull": "Crânio rígido",
-        "direct": "Sem crânio"
-      }
+    "headMass": {
+      "label": "Massa da cabeça",
+      "description": "Massa da cabeça inteira: crânio, cérebro e couro cabeludo. Uma cabeça mais pesada se move menos com o mesmo soco."
     },
     "layers": {
       "label": "Camadas de tecido",

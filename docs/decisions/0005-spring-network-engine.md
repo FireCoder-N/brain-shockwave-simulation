@@ -1,6 +1,6 @@
 # 0005. First visible engine: spring network, Method dropdown, skull toggle
 
-- Status: accepted
+- Status: accepted, partly superseded by [0006](0006-sourced-punch-views-skull.md)
 - Date: 2026-12-06
 
 ## Context

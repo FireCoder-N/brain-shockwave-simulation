@@ -6,8 +6,8 @@
  * Values in the UI are in DISPLAY units (e.g. kPa). `scale` converts to SI: si = display × scale.
  * Convert with `toSI()` at the boundary to the physics engine.
  *
- * PROVISIONAL: ranges and defaults are placeholders inspired by the prototypes. They must be
- * validated against the literature (references/references.bib) before the physics is wired up.
+ * Sources: values with a citation key in a comment come from references/references.bib. The
+ * rest (impact angles, offset, mesh settings) are modelling choices, not measured quantities.
  */
 
 /**
@@ -58,17 +58,19 @@ const BRAIN_MASS_DENSITY = 1030;
  */
 export const BRAIN_RADIUS = Math.cbrt((3 * (BRAIN_MASS / BRAIN_MASS_DENSITY)) / (4 * Math.PI));
 
-// PROVISIONAL model constants, not yet sourced [citation needed]. Typical textbook magnitudes.
-/** Mass of the whole head (skull, brain, scalp) [kg]. */
-export const HEAD_MASS = 4.5;
-/** Outer radius of the head, for its moment of inertia [m]. */
+/**
+ * Outer radius of the head, for its moment of inertia [m]. PROVISIONAL [citation needed]:
+ * a typical magnitude, until we have measured head inertias (Yoganandan et al. 2009, SAE 880638).
+ */
 export const HEAD_RADIUS = 0.09;
-/** Moment of inertia of the head, as a uniform ball:  I = (2/5)·M·R² [kg·m²]. */
-export const HEAD_INERTIA = 0.4 * HEAD_MASS * HEAD_RADIUS ** 2;
-/** How long the fist stays in contact with the head [s]. */
-export const CONTACT_DURATION = 0.01;
-/** Radius of the fist's contact patch when it pushes directly on the brain [m]. */
-export const CONTACT_RADIUS = 0.03;
+
+/**
+ * Moment of inertia of the head [kg·m²], treating it as a uniform ball:  I = (2/5)·M·R²
+ * @param {number} M  Head mass [kg]
+ */
+export function headInertia(M) {
+  return 0.4 * M * HEAD_RADIUS ** 2;
+}
 
 /** @type {ParameterGroup[]} */
 export const PARAMETER_GROUPS = [
@@ -83,9 +85,10 @@ export const PARAMETER_GROUPS = [
         min: 2,
         max: 15,
         step: 0.5,
-        default: 8,
+        default: 9, // 9.14 m/s mean hand velocity, walilko2005biomechanics, p. 714
       },
-      { id: 'guard', unit: '%', scale: 0.01, min: 0, max: 100, step: 5, default: 50 },
+      // The boxers in walilko2005biomechanics hit an unguarded dummy head.
+      { id: 'guard', unit: '%', scale: 0.01, min: 0, max: 100, step: 5, default: 0 },
       {
         id: 'impactPolar',
         symbol: 'θ',
@@ -124,9 +127,23 @@ export const PARAMETER_GROUPS = [
         unit: 'kg',
         scale: 1,
         min: 0.5,
-        max: 3,
+        max: 6, // covers super heavyweights, 5.0 (SD 2.4) kg, walilko2005biomechanics, p. 716
         step: 0.1,
-        default: 1.2,
+        default: 2.9, // effective punch mass, walilko2005biomechanics, p. 714 and abstract
+        advanced: true,
+      },
+      {
+        // How long the fist stays in contact with the head; sets the peak force.
+        id: 'contactDuration',
+        symbol: 'T',
+        unit: 'ms',
+        scale: 1e-3,
+        min: 5,
+        max: 30,
+        step: 0.5,
+        // ≈ 11.4 ms mean head-acceleration duration, 13 ms total in the worked example
+        // (walilko2005biomechanics, p. 714).
+        default: 12,
         advanced: true,
       },
     ],
@@ -170,8 +187,17 @@ export const PARAMETER_GROUPS = [
   {
     id: 'model',
     params: [
-      // How the blow reaches the brain: through a rigid skull, or pushed directly on the brain.
-      { id: 'loading', type: 'choice', options: ['skull', 'direct'], default: 'skull' },
+      {
+        id: 'headMass',
+        symbol: 'M',
+        unit: 'kg',
+        scale: 1,
+        min: 2.5,
+        max: 6.5, // adult heads ≈ 2.8–6.5 kg (Yoganandan et al. 2009, not yet in references.bib)
+        step: 0.01,
+        default: 4.54, // Hybrid III 50th male head, 10.0 lb, humaneticshybridiii50productsheet
+        advanced: true,
+      },
       { id: 'layers', unit: '', scale: 1, min: 1, max: 5, step: 1, default: 3 },
       // Icosphere subdivisions: 1, 2, 3 → 42, 162, 642 points per layer.
       { id: 'resolution', unit: '', scale: 1, min: 1, max: 3, step: 1, default: 2, advanced: true },
@@ -211,19 +237,20 @@ export function toSI(values) {
 
 /**
  * Presets for non-expert visitors (translation key: presets.<id>). Display units; unspecified
- * parameters use defaults. PROVISIONAL placeholder values (see file header).
+ * parameters use defaults.
  * @type {{ id: string, values: Partial<ParameterValues> }[]}
  */
 export const PRESETS = [
   {
     id: 'jab',
-    values: { punchSpeed: 6, fistMass: 0.9, guard: 50, impactPolar: 80, impactAzimuth: 0 },
+    // A straight punch to the face, as measured by walilko2005biomechanics (means).
+    values: { punchSpeed: 9, fistMass: 2.9, guard: 0, impactPolar: 80, impactAzimuth: 0 },
   },
   {
     id: 'hook',
     values: {
       punchSpeed: 11,
-      fistMass: 1.8,
+      fistMass: 5, // super heavyweight effective mass, walilko2005biomechanics, p. 716
       guard: 20,
       impactPolar: 90,
       impactAzimuth: 90,

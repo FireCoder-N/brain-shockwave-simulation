@@ -8,7 +8,7 @@
 
 export const MODELS = ['sphere', 'twoLobes'];
 
-/** Models the physics engines can simulate; the others show a preview illustration. */
+/** Models the physics engines can simulate; the others are listed as "coming soon". */
 export const SIMULATED_MODELS = ['sphere'];
 
 export const METHODS = ['springNetwork', 'tetrahedral', 'radial'];
@@ -16,7 +16,10 @@ export const METHODS = ['springNetwork', 'tetrahedral', 'radial'];
 /** Methods that are implemented; the others are listed as "coming soon". */
 export const READY_METHODS = ['springNetwork'];
 
-export const DISPLAYS = ['heatmap', 'deformation', 'force'];
+export const DISPLAYS = ['strain', 'displacement', 'pressure'];
+
+/** Displays the engines can draw; the others are listed as "coming soon". */
+export const READY_DISPLAYS = ['strain', 'displacement'];
 
 /** Playback speeds as a fraction of real time (1 is labeled "Real time"). */
 export const SPEEDS = [1, 1 / 10, 1 / 30, 1 / 100];

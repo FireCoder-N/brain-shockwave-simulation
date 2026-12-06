@@ -1,16 +1,42 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Select from '../Select.jsx';
 import Hud from './Hud.jsx';
 import HeatLegend from './HeatLegend.jsx';
-import { DISPLAYS, METHODS, MODELS, READY_METHODS } from '../../simulations/shared/modes.js';
+import {
+  DISPLAYS,
+  METHODS,
+  MODELS,
+  READY_DISPLAYS,
+  READY_METHODS,
+  SIMULATED_MODELS,
+} from '../../simulations/shared/modes.js';
 
 // three.js is large: load the 3D view in its own chunk so the rest of the page appears first.
 const Scene3D = lazy(() => import('./Scene3D.jsx'));
 
 /**
+ * Dropdown options; the ones not implemented yet are listed but disabled, marked "coming soon".
+ * @param {string[]} ids @param {string[]} ready @param {string} group  Translation prefix
+ * @param {import('i18next').TFunction} t
+ */
+function modeOptions(ids, ready, group, t) {
+  return ids.map((id) => ({
+    value: id,
+    label: ready.includes(id)
+      ? t(`${group}.${id}`)
+      : t('viewport.comingSoon', { name: t(`${group}.${id}`) }),
+    disabled: !ready.includes(id),
+  }));
+}
+
+const OVERLAY_BUTTON =
+  'rounded-lg border border-line px-2.5 py-1 text-xs font-medium backdrop-blur transition-colors';
+
+/**
  * The simulation window: mode selectors and expand button on top, 3D view with HUD/legend
- * overlays in the middle, playback bar (passed as `transport`) at the bottom.
+ * overlays in the middle, playback bar (passed as `transport`) at the bottom. Next to the axis
+ * gizmo: the cut-view toggle and a button that turns the camera to look across the blow.
  *
  * @param {object} props
  * @param {string} props.model
@@ -21,9 +47,9 @@ const Scene3D = lazy(() => import('./Scene3D.jsx'));
  * @param {(id: string) => void} props.onDisplayChange
  * @param {import('../../simulations/shared/parameters.js').ParameterValues} props.values
  * @param {import('react').ComponentProps<typeof Scene3D>['physics']} props.physics
- *   Simulated mesh to draw; null shows the preview illustration (with a "Preview" badge).
+ *   Simulated mesh to draw.
  * @param {{ label: string, value: string, unit: string }[]} props.hud
- * @param {{ title: string, low: string, high: string } | null} props.legend
+ * @param {import('react').ComponentProps<typeof HeatLegend> | null} props.legend
  * @param {boolean} props.expanded
  * @param {() => void} props.onToggleExpanded
  * @param {import('react').ReactNode} props.transport
@@ -49,6 +75,8 @@ export default function Viewport({
 }) {
   const { t } = useTranslation();
   const expandLabel = expanded ? t('viewport.collapse') : t('viewport.expand');
+  const [cut, setCut] = useState(true);
+  const [alignRequest, setAlignRequest] = useState(0);
 
   return (
     <section
@@ -60,32 +88,21 @@ export default function Viewport({
           label={t('viewport.model')}
           value={model}
           onChange={onModelChange}
-          options={MODELS.map((m) => ({ value: m, label: t(`models.${m}`) }))}
+          options={modeOptions(MODELS, SIMULATED_MODELS, 'models', t)}
         />
         <Select
           label={t('viewport.method')}
           value={method}
           onChange={onMethodChange}
-          options={METHODS.map((m) => ({
-            value: m,
-            label: READY_METHODS.includes(m)
-              ? t(`methods.${m}`)
-              : t('viewport.comingSoon', { name: t(`methods.${m}`) }),
-            disabled: !READY_METHODS.includes(m),
-          }))}
+          options={modeOptions(METHODS, READY_METHODS, 'methods', t)}
         />
         <Select
           label={t('viewport.display')}
           value={display}
           onChange={onDisplayChange}
-          options={DISPLAYS.map((d) => ({ value: d, label: t(`displays.${d}`) }))}
+          options={modeOptions(DISPLAYS, READY_DISPLAYS, 'displays', t)}
         />
         <div className="ml-auto flex items-center gap-2">
-          {!physics && (
-            <span className="hidden rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent sm:inline">
-              {t('viewport.preview')}
-            </span>
-          )}
           <button
             type="button"
             onClick={onToggleExpanded}
@@ -129,10 +146,11 @@ export default function Viewport({
           }
         >
           <Scene3D
-            model={/** @type {'sphere' | 'twoLobes'} */ (model)}
-            display={/** @type {'heatmap' | 'deformation' | 'force'} */ (display)}
+            display={/** @type {'strain' | 'displacement'} */ (display)}
             values={values}
             physics={physics}
+            cut={cut}
+            alignRequest={alignRequest}
             label={t('viewport.sceneLabel', { model: t(`models.${model}`) })}
           />
         </Suspense>
@@ -141,6 +159,26 @@ export default function Viewport({
         <div className="pointer-events-none absolute top-3 left-3 flex flex-col items-start gap-2">
           <Hud items={hud} />
           {legend && <HeatLegend {...legend} />}
+        </div>
+        {/* View tools, left of the axis gizmo (which takes the top-right corner). */}
+        <div className="absolute top-3 right-[8.5rem] flex flex-col items-end gap-1.5">
+          <button
+            type="button"
+            onClick={() => setCut((c) => !c)}
+            aria-pressed={cut}
+            title={t('viewport.cutTitle')}
+            className={`${OVERLAY_BUTTON} ${cut ? 'bg-accent text-accent-fg' : 'bg-bg/80 text-fg hover:bg-surface-2'}`}
+          >
+            {t('viewport.cut')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setAlignRequest((n) => n + 1)}
+            title={t('viewport.alignToHitTitle')}
+            className={`${OVERLAY_BUTTON} bg-bg/80 text-fg hover:bg-surface-2`}
+          >
+            {t('viewport.alignToHit')}
+          </button>
         </div>
         {overlay}
       </div>

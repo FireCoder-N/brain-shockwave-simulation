@@ -24,10 +24,13 @@
     "model": "Model",
     "method": "Method",
     "display": "Display",
-    "preview": "Preview · physics not connected yet",
     "comingSoon": "{{name}} (coming soon)",
     "expand": "Expand simulation",
     "collapse": "Exit full view (Esc)",
+    "cut": "Cut view",
+    "cutTitle": "Hide the half of the brain that faces you",
+    "alignToHit": "Align to hit",
+    "alignToHitTitle": "Look from the side, so the cut runs along the blow",
     "loading3d": "Loading 3D view…",
     "sceneLabel": "3D view of the {{model}} model. Drag to rotate, scroll to zoom.",
     "miss": "The blow misses the head at this offset.",
@@ -37,12 +40,9 @@
       "time": "Time"
     },
     "legend": {
-      "stress": "Stress",
-      "low": "low",
-      "high": "high",
       "displacement": "Displacement",
       "strain": "Strain",
-      "tension": "Spring tension"
+      "threshold": "Injury threshold"
     }
   },
   "models": {
@@ -55,9 +55,9 @@
     "radial": "Radial waves"
   },
   "displays": {
-    "heatmap": "Stress heatmap",
-    "deformation": "Deformation",
-    "force": "Force propagation"
+    "strain": "Strain",
+    "displacement": "Displacement",
+    "pressure": "Pressure"
   },
   "transport": {
     "controls": "Playback controls",
@@ -130,6 +130,10 @@
       "label": "Effective fist mass",
       "description": "Mass of the fist and arm that takes part in the impact."
     },
+    "contactDuration": {
+      "label": "Contact time",
+      "description": "How long the fist stays in contact with the head. A shorter contact means a sharper, stronger peak force."
+    },
     "shearModulus": {
       "label": "Stiffness",
       "description": "Resistance to shape change. Softer tissue deforms more."
@@ -142,13 +146,9 @@
       "label": "Density",
       "description": "Mass per volume of the tissue."
     },
-    "loading": {
-      "label": "Skull",
-      "description": "With a rigid skull, the blow moves the whole head and the brain lags behind. Without one, the fist pushes directly on the brain's surface.",
-      "options": {
-        "skull": "Rigid skull",
-        "direct": "No skull"
-      }
+    "headMass": {
+      "label": "Head mass",
+      "description": "Mass of the whole head: skull, brain and scalp. A heavier head is pushed less by the same punch."
     },
     "layers": {
       "label": "Tissue layers",

@@ -11,8 +11,9 @@ import { READY_METHODS, SIMULATED_MODELS } from '../simulations/shared/modes.js'
 import { frameAt, initialPlayback, playbackReducer } from '../simulations/shared/playback.js';
 import { restTopology } from '../simulations/springNetwork/engine.js';
 import { formatNumber } from '../i18n/format.js';
+import { AXONAL_INJURY_STRAIN } from '../physics/injury.js';
 
-const NO_MAXIMA = { displacement: 0, strain: 0, tension: 0 };
+const NO_MAXIMA = { displacement: 0, strain: 0 };
 
 /**
  * Home page. Desktop: fills one screen, simulation window and panel split 50/50 (panel scrolls
@@ -27,7 +28,7 @@ export default function SimulationPage() {
   const { t, i18n } = useTranslation();
   const [model, setModel] = useState('sphere');
   const [method, setMethod] = useState('springNetwork');
-  const [display, setDisplay] = useState('heatmap');
+  const [display, setDisplay] = useState('strain');
   const [values, setValues] = useState(defaultValues);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [playback, dispatch] = useReducer(playbackReducer, initialPlayback);
@@ -88,8 +89,7 @@ export default function SimulationPage() {
 
   /** Playback actions; a strike also starts a new engine run. @param {import('../simulations/shared/playback.js').PlaybackAction} action */
   const playbackAction = (action) => {
-    if (action.type === 'strike' && simulated)
-      simulation.start(toSI(values), String(values.loading));
+    if (action.type === 'strike' && simulated) simulation.start(toSI(values));
     if (action.type === 'reset') simulation.clear();
     dispatch(action);
   };
@@ -112,19 +112,23 @@ export default function SimulationPage() {
   const peakForce = run ? fmt(run.summary.peakForce / 1000, 2) : '—'; // N → kN
   const maxStrainNow = frame && run ? fmt(run.maxStrainSoFar[frameIndex] * 100, 1) : '—';
 
+  // Color scale: 0 to the largest value so far. The strain scale also marks the strain at which
+  // axons are likely to be injured (bain2000tissue, see physics/injury.js).
   const legend = simulated
     ? ({
-        heatmap: {
-          title: t('viewport.legend.displacement'),
-          high: run ? `${fmt(maxima.displacement * 1000, 1)} mm` : '—',
-        },
-        deformation: {
+        strain: {
           title: t('viewport.legend.strain'),
+          low: '0',
           high: run ? `${fmt(maxima.strain * 100, 1)} %` : '—',
+          marker: {
+            at: maxima.strain > 0 ? AXONAL_INJURY_STRAIN / maxima.strain : Infinity,
+            label: `${t('viewport.legend.threshold')}: ${fmt(AXONAL_INJURY_STRAIN * 100, 1)} %`,
+          },
         },
-        force: {
-          title: t('viewport.legend.tension'),
-          high: run ? `${fmt(maxima.tension * 1000, 0)} mN` : '—',
+        displacement: {
+          title: t('viewport.legend.displacement'),
+          low: '0',
+          high: run ? `${fmt(maxima.displacement * 1000, 1)} mm` : '—',
         },
       }[display] ?? null)
     : null;
@@ -184,17 +188,7 @@ export default function SimulationPage() {
           onDisplayChange={setDisplay}
           values={values}
           physics={physics}
-          legend={
-            legend
-              ? { ...legend, low: '0' }
-              : display === 'heatmap'
-                ? {
-                    title: t('viewport.legend.stress'),
-                    low: t('viewport.legend.low'),
-                    high: t('viewport.legend.high'),
-                  }
-                : null
-          }
+          legend={legend}
           hud={[
             { label: t('viewport.hud.peakForce'), value: peakForce, unit: 'kN' },
             { label: t('viewport.hud.maxStrain'), value: maxStrainNow, unit: '%' },

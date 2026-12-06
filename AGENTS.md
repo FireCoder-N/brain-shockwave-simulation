@@ -63,7 +63,8 @@ references/
   notes/<key>.md     per-paper reading notes (committed)
   papers/            local PDFs, GITIGNORED; never commit PDFs
 scripts/             Node tooling (sync-references.mjs, lib/)
-public/              static files served as-is (meshes, textures, icons)
+public/              static files served as-is (meshes, textures, icons); public/models/README.md
+                     lists the source and license of every 3D model (keep it up to date)
 src/
   pages/             route-level components: Simulation (/), Project (/project), Team (/team)
   components/        shared UI components
@@ -112,7 +113,10 @@ src/
   toggle; each option needs `params.<id>.options.<option>` in every locale. `toSI()` skips them.
 - **Methods:** the viewport's Method dropdown lists `METHODS` from `modes.js`; only those in
   `READY_METHODS` run an engine. An engine runs in its own Web Worker and posts frames; the UI
-  never blocks on physics (ADR 0005).
+  never blocks on physics (ADR 0005). `MODELS` / `DISPLAYS` work the same way with
+  `SIMULATED_MODELS` / `READY_DISPLAYS`: unfinished entries are listed as "coming soon".
+- **Third-party assets:** only use models/images whose license allows redistribution on a
+  public site, and record source, license and required credit in `public/models/README.md`.
 - **Coordinates:** head frame x = front, y = left, z = up; spherical angles use the physics/ISO
   convention (θ polar from +z, φ azimuth from +x). See `src/physics/geometry.js` and the
   "Spherical coordinates" article. The 3D scene uses the same frame (z up).
