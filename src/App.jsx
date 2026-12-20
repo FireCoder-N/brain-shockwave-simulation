@@ -16,7 +16,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<SimulationPage />} />
         <Route
-          path="project"
+          path="project/:section?"
           element={
             <Suspense fallback={<p className="p-10 text-muted">{t('common.loading')}</p>}>
               <ProjectPage />

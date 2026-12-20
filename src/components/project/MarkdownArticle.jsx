@@ -1,9 +1,10 @@
-import { Children, isValidElement } from 'react';
+import { Children, isValidElement, useMemo } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { slugify } from './headings.js';
+import { scrollToId } from './useActiveHeading.js';
 
 /** Plain text of rendered children, to derive heading ids. @param {import('react').ReactNode} node @returns {string} */
 function textOf(node) {
@@ -20,21 +21,40 @@ function textOf(node) {
     .join('');
 }
 
-/** @type {import('react-markdown').Components} */
-const components = {
-  h2: ({ children }) => (
-    <h2
-      id={slugify(textOf(children))}
-      className="mt-14 scroll-mt-20 border-b border-line pb-2 text-3xl font-semibold"
-    >
-      {children}
-    </h2>
-  ),
-  h3: ({ children }) => (
-    <h3 id={slugify(textOf(children))} className="mt-8 scroll-mt-20 text-xl font-semibold">
-      {children}
-    </h3>
-  ),
+/** Heading number in front of the title (e.g. "3.2"), if it has one. @param {{ number?: string }} props */
+function HeadingNumber({ number }) {
+  return number ? <span className="mr-3 text-muted tabular-nums">{number}</span> : null;
+}
+
+/**
+ * Elements for one article. Its ## and ### headings sit under the section's own heading (h2), so
+ * they render one level lower: ## → h3, ### → h4.
+ *
+ * @param {Record<string, string>} numbers  Heading id → number
+ * @returns {import('react-markdown').Components}
+ */
+const makeComponents = (numbers) => ({
+  h2: ({ children }) => {
+    const id = slugify(textOf(children));
+    return (
+      <h3
+        id={id}
+        className="mt-12 scroll-mt-28 border-b border-line pb-2 text-3xl font-semibold lg:scroll-mt-36"
+      >
+        <HeadingNumber number={numbers[id]} />
+        {children}
+      </h3>
+    );
+  },
+  h3: ({ children }) => {
+    const id = slugify(textOf(children));
+    return (
+      <h4 id={id} className="mt-8 scroll-mt-28 text-xl font-semibold lg:scroll-mt-36">
+        <HeadingNumber number={numbers[id]} />
+        {children}
+      </h4>
+    );
+  },
   p: ({ children }) => <p className="mt-4 leading-relaxed">{children}</p>,
   a: ({ href = '', children }) => {
     if (href.startsWith('#')) {
@@ -45,7 +65,7 @@ const components = {
           className="text-accent hover:underline"
           onClick={(e) => {
             e.preventDefault();
-            document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+            scrollToId(href.slice(1));
           }}
         >
           {children}
@@ -82,10 +102,14 @@ const components = {
   code: ({ children }) => (
     <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.9em]">{children}</code>
   ),
-};
+});
 
-/** Renders one Markdown article with GFM tables and KaTeX math. @param {{ markdown: string }} props */
-export default function MarkdownArticle({ markdown }) {
+/**
+ * Renders one Markdown article with GFM tables and KaTeX math.
+ * @param {{ markdown: string, numbers?: Record<string, string> }} props
+ */
+export default function MarkdownArticle({ markdown, numbers = {} }) {
+  const components = useMemo(() => makeComponents(numbers), [numbers]);
   return (
     <Markdown
       remarkPlugins={[remarkGfm, remarkMath]}
