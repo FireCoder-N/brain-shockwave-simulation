@@ -1,46 +1,63 @@
 import { useTranslation } from 'react-i18next';
 import bibText from '../../references/references.bib?raw';
 import { parseEntries, plain } from '../../scripts/lib/bibtex.mjs';
+import { vancouverReference } from './project/referenceStyle.js';
 
-/** Bibliography rendered straight from references/references.bib (parsed at build time). */
-const ENTRIES = parseEntries(bibText)
-  .filter((e) => !/TODO/.test(e.fields.note ?? ''))
-  .sort((a, b) => plain(a.fields.author).localeCompare(plain(b.fields.author)));
+/** references/references.bib, parsed at build time: key → fields. */
+const ENTRIES = new Map(parseEntries(bibText).map((e) => [e.key, e.fields]));
 
-/** Shorten "Last, First and Last2, First2 and ..." to "Last, Last2 & Last3" / "Last et al.". */
-function authors(/** @type {string | undefined} */ field) {
-  const names = plain(field)
-    .split(/\s+and\s+/)
-    .filter(Boolean)
-    .map((n) => (n.includes(',') ? n.split(',')[0] : (n.split(' ').pop() ?? n)).trim());
-  if (names.length > 3) return `${names[0]} et al.`;
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} & ${names.at(-1)}` : (names[0] ?? '');
-}
-
-export default function Sources() {
+/**
+ * Numbered reference list in the style of the team's medical text, one entry per cited key, in
+ * citation order: entry n is what the "[n]" markers in the text link to.
+ *
+ * @param {{ keys: string[] }} props  Cited keys, in order of first citation.
+ */
+export default function Sources({ keys }) {
   const { t } = useTranslation();
-  if (ENTRIES.length === 0) {
+  const cited = keys.filter((key) => ENTRIES.has(key));
+  if (cited.length === 0) {
     return <p className="text-muted">{t('project.noSources')}</p>;
   }
   return (
     <ol className="space-y-3 text-sm">
-      {ENTRIES.map(({ key, fields }) => (
-        <li key={key} id={`ref-${key}`} className="scroll-mt-32 lg:scroll-mt-20">
-          <span className="text-fg">{authors(fields.author)}</span> ({plain(fields.year)}).{' '}
-          <cite className="not-italic">{plain(fields.title)}</cite>.{' '}
-          {fields.journal && <em>{plain(fields.journal)}. </em>}
-          {fields.doi && (
-            <a
-              href={`https://doi.org/${plain(fields.doi)}`}
-              className="text-accent hover:underline"
-              target="_blank"
-              rel="noreferrer"
-            >
-              doi:{plain(fields.doi)}
-            </a>
-          )}
-        </li>
-      ))}
+      {cited.map((key, i) => {
+        const fields = /** @type {Record<string, string>} */ (ENTRIES.get(key));
+        const doi = plain(fields.doi);
+        const url = plain(fields.url);
+        return (
+          <li
+            key={key}
+            id={`ref-${key}`}
+            className="grid scroll-mt-28 grid-cols-[2.5rem_minmax(0,1fr)] lg:scroll-mt-36"
+          >
+            <span className="text-muted tabular-nums">[{i + 1}]</span>
+            <span>
+              {vancouverReference(fields)}{' '}
+              {doi ? (
+                <a
+                  href={`https://doi.org/${doi}`}
+                  className="break-all text-accent hover:underline"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  doi:{doi}
+                </a>
+              ) : (
+                url && (
+                  <a
+                    href={url}
+                    className="break-all text-accent hover:underline"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {url}
+                  </a>
+                )
+              )}
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }

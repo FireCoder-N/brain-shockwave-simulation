@@ -38,7 +38,7 @@ function VerticalTabs({ sections, activeSection, activeHeading, label }) {
   return (
     <nav
       aria-label={label}
-      className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] overflow-y-auto lg:block"
+      className="sticky top-14 hidden max-h-[calc(100dvh-3.5rem)] overflow-y-auto pt-6 pb-6 lg:block"
     >
       <ol ref={listRef} className="relative space-y-1">
         <li

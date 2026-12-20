@@ -7,16 +7,19 @@ import MarkdownArticle from '../components/project/MarkdownArticle.jsx';
 import Sources from '../components/Sources.jsx';
 import { loadSections } from '../components/project/articles.js';
 import { extractHeadings, numberHeadings } from '../components/project/headings.js';
+import { citationOrder, renderCitations } from '../components/project/citations.js';
 import useActiveHeading from '../components/project/useActiveHeading.js';
 
 /** The last section, after the articles: the shared bibliography. */
 const REFERENCES = 'references';
 
 /**
- * Project page: one continuous document in numbered sections (src/content/project/<lang>/), shown
- * like browser tabs. The tab of the section being read is highlighted and its headings unfold;
- * clicking a tab glides to it. Each section has its own link, /#/project/<section>, which the
- * address bar follows while scrolling. Loaded lazily (KaTeX + Markdown are large).
+ * Project page: one continuous document in numbered chapters (src/content/project/<lang>/). The
+ * sidebar lists the chapters, highlights the one being read and unfolds its articles; clicking
+ * glides there. Each chapter's title stays pinned at the top while it is being read. Citations
+ * ([@key] in the Markdown) are numbered in order of first use and link to the numbered References.
+ * Each chapter has its own link, /#/project/<section>, which the address bar follows while
+ * scrolling. Loaded lazily (KaTeX + Markdown are large).
  */
 export default function ProjectPage() {
   const { t, i18n } = useTranslation();
@@ -40,6 +43,19 @@ export default function ProjectPage() {
   }, [lang]);
 
   const sections = loaded?.lang === lang ? loaded.sections : null;
+
+  // Citations: numbered by first use over the whole page, rendered as linked "[n]".
+  const { cited, rendered } = useMemo(() => {
+    const all = (sections ?? []).flatMap((s) => s.articles);
+    const cited = citationOrder(all.map((a) => a.markdown));
+    /** @type {Record<string, number>} */
+    const numbers = Object.fromEntries(cited.map((key, i) => [key, i + 1]));
+    /** @type {Record<string, string>} article name → Markdown with numbered citations */
+    const rendered = Object.fromEntries(
+      all.map((a) => [a.name, renderCitations(a.markdown, numbers)]),
+    );
+    return { cited, rendered };
+  }, [sections]);
 
   // Headings and their automatic numbers (sections 1, 2, …; articles 3.1; subsections 3.1.2).
   const { tabs, numbers, ids, sectionOf } = useMemo(() => {
@@ -98,7 +114,7 @@ export default function ProjectPage() {
   }, [activeSection, sectionParam, sections, tabs, navigate]);
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-x-12 px-4 pb-16 lg:grid-cols-[16rem_minmax(0,1fr)] lg:pt-14">
+    <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-x-12 px-4 pb-16 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="contents lg:block">
         <SectionTabs
           sections={tabs}
@@ -108,13 +124,23 @@ export default function ProjectPage() {
         />
       </aside>
 
-      <article className="max-w-3xl min-w-0 pt-8 lg:pt-0">
-        <h1 className="text-4xl font-bold sm:text-5xl">{t('project.title')}</h1>
+      <article className="max-w-3xl min-w-0">
+        <h1 className="sr-only">{t('project.title')}</h1>
         {!sections && <p className="mt-6 text-muted">{t('common.loading')}</p>}
 
         {sections?.map((s, i) => (
-          <section key={s.id} aria-labelledby={s.id}>
-            <SectionHeader id={s.id} number={tabs[i].number} title={tabs[i].title} />
+          <section
+            key={s.id}
+            id={s.id}
+            aria-labelledby={`${s.id}-title`}
+            className="scroll-mt-28 lg:scroll-mt-14"
+          >
+            <SectionHeader
+              id={s.id}
+              number={tabs[i].number}
+              title={tabs[i].title}
+              first={i === 0}
+            />
             {s.articles.map((a) => (
               <div key={a.name} lang={a.translated ? undefined : 'en'}>
                 {!a.translated && (
@@ -122,21 +148,25 @@ export default function ProjectPage() {
                     {t('project.untranslated')}
                   </p>
                 )}
-                <MarkdownArticle markdown={a.markdown} numbers={numbers} />
+                <MarkdownArticle markdown={rendered[a.name]} numbers={numbers} />
               </div>
             ))}
           </section>
         ))}
 
         {sections && (
-          <section aria-labelledby={REFERENCES}>
+          <section
+            id={REFERENCES}
+            aria-labelledby={`${REFERENCES}-title`}
+            className="scroll-mt-28 lg:scroll-mt-14"
+          >
             <SectionHeader
               id={REFERENCES}
               number={tabs[tabs.length - 1].number}
               title={tabs[tabs.length - 1].title}
             />
             <div className="mt-6">
-              <Sources />
+              <Sources keys={cited} />
             </div>
           </section>
         )}
@@ -146,21 +176,19 @@ export default function ProjectPage() {
 }
 
 /**
- * A section's heading, drawn as a folder tab standing on a line, so each section reads like a
- * page of its own.
- * @param {{ id: string, number: string, title: string }} props
+ * A chapter's title. On large screens it stays pinned at the top, level with the sidebar, while
+ * its chapter is being read; the next chapter's title pushes it away.
+ * @param {{ id: string, number: string, title: string, first?: boolean }} props
  */
-function SectionHeader({ id, number, title }) {
+function SectionHeader({ id, number, title, first = false }) {
   return (
-    <div className="mt-16 flex items-end">
-      <h2
-        id={id}
-        className="scroll-mt-32 rounded-t-xl border border-b-0 border-line bg-surface px-5 pt-3 pb-2 font-display text-2xl font-semibold sm:text-3xl lg:scroll-mt-20"
-      >
+    <div
+      className={`${first ? '' : 'mt-16'} border-b border-line bg-bg pt-6 pb-3 lg:sticky lg:top-14 lg:z-10`}
+    >
+      <h2 id={`${id}-title`} className="font-display text-2xl font-semibold sm:text-3xl">
         <span className="mr-3 text-accent tabular-nums">{number}</span>
         {title}
       </h2>
-      <div className="flex-1 border-b border-line" />
     </div>
   );
 }

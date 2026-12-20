@@ -1,6 +1,6 @@
 # 0008. Project page in numbered sections, shown as tabs
 
-- Status: accepted
+- Status: accepted (partly superseded by [0009](0009-project-page-consistency.md))
 - Date: 2026-12-20
 
 ## Context

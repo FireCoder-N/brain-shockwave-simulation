@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { extractHeadings } from './headings.js';
 import { sectionId } from './articles.js';
+import { citationOrder } from './citations.js';
 import { parseEntries } from '../../../scripts/lib/bibtex.mjs';
 import en from '../../i18n/locales/en.json';
 
@@ -49,7 +50,7 @@ describe('Project page content', () => {
     },
   );
 
-  it.each(LANGS)('%s: every in-page link points to a heading, a section or a reference', (lang) => {
+  it.each(LANGS)('%s: every in-page link points to a heading or a section', (lang) => {
     const all = articles(lang);
     const targets = new Set([
       ...all.flatMap((a) => extractHeadings(a.markdown).map((h) => h.id)),
@@ -58,11 +59,16 @@ describe('Project page content', () => {
     ]);
     for (const { file, markdown } of all) {
       for (const [, target] of markdown.matchAll(/\]\(#([^)\s]+)\)/g)) {
-        if (target.startsWith('ref-')) {
-          expect(BIB_KEYS, `${file}: #${target}`).toContain(target.slice(4));
-        } else {
-          expect(targets, `${file}: #${target}`).toContain(target);
-        }
+        expect(target.startsWith('ref-'), `${file}: cite with [@key], not #${target}`).toBe(false);
+        expect(targets, `${file}: #${target}`).toContain(target);
+      }
+    }
+  });
+
+  it.each(LANGS)('%s: every citation is in references.bib', (lang) => {
+    for (const { file, markdown } of articles(lang)) {
+      for (const key of citationOrder([markdown])) {
+        expect(BIB_KEYS, `${file}: [@${key}]`).toContain(key);
       }
     }
   });

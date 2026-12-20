@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 
 /**
  * Distance below the viewport top at which a heading counts as "current": the sticky site header,
- * plus the sticky section strip on small screens, plus a gap.
+ * plus the pinned chapter title (large screens) or the chapter strip (small screens), plus a gap.
  */
 export function activeOffset() {
-  return window.innerWidth >= 1024 ? 96 : 140;
+  return window.innerWidth >= 1024 ? 150 : 140;
 }
 
 /** Smooth scrolling, unless the visitor prefers reduced motion. @returns {ScrollBehavior} */

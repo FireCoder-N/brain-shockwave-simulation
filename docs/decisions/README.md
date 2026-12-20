@@ -28,3 +28,4 @@ Template:
 | [0006](0006-sourced-punch-views-skull.md) | Sourced punch values, strain/displacement views, cut view, skull outline |
 | [0007](0007-direct-impact-model.md)       | Direct impact model: skull dent on an anchored gel sphere                |
 | [0008](0008-project-page-sections.md)     | Project page in numbered sections, shown as tabs                         |
+| [0009](0009-project-page-consistency.md)  | Project page: one style, numbered citations, pinned chapter titles       |

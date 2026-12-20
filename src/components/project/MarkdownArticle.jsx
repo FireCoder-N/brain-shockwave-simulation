@@ -39,7 +39,7 @@ const makeComponents = (numbers) => ({
     return (
       <h3
         id={id}
-        className="mt-12 scroll-mt-36 border-b border-line pb-2 text-3xl font-semibold lg:scroll-mt-20"
+        className="mt-12 scroll-mt-28 border-b border-line pb-2 text-3xl font-semibold lg:scroll-mt-36"
       >
         <HeadingNumber number={numbers[id]} />
         {children}
@@ -49,7 +49,7 @@ const makeComponents = (numbers) => ({
   h3: ({ children }) => {
     const id = slugify(textOf(children));
     return (
-      <h4 id={id} className="mt-8 scroll-mt-36 text-xl font-semibold lg:scroll-mt-20">
+      <h4 id={id} className="mt-8 scroll-mt-28 text-xl font-semibold lg:scroll-mt-36">
         <HeadingNumber number={numbers[id]} />
         {children}
       </h4>
