@@ -55,6 +55,14 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 
 /**
+ * @typedef {object} BlowGeometry
+ * @property {Vec3} direction          Unit vector the blow travels along (−r̂)
+ * @property {Vec3} offsetVector       Closest point of the blow line to the center [m]
+ * @property {Vec3 | null} hitPoint    Where the blow first meets the sphere [m], null if it misses (d ≥ R)
+ * @property {number} leverArm         Moment arm of the blow about the center [m] (= d)
+ */
+
+/**
  * Geometry of a blow arriving from direction (θ, φ), traveling toward the head center, optionally
  * shifted sideways by an offset so that it glances off-center (producing rotation).
  *
@@ -67,12 +75,7 @@ const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
  * @param {number} p.offset           Off-center distance d of the blow line [m], ≥ 0
  * @param {number} p.offsetDirection  Offset direction ψ [rad]
  * @param {number} p.radius           Head (sphere) radius R [m]
- * @returns {{
- *   direction: Vec3,        unit vector the blow travels along (−r̂)
- *   offsetVector: Vec3,     closest point of the blow line to the center [m]
- *   hitPoint: Vec3 | null,  where the blow first meets the sphere [m], null if it misses (d ≥ R)
- *   leverArm: number        moment arm of the blow about the center [m] (= d)
- * }}
+ * @returns {BlowGeometry}
  */
 export function blowGeometry({ theta, phi, offset, offsetDirection, radius }) {
   const { rHat, thetaHat, phiHat } = sphericalBasis(theta, phi);

@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import Slider from '../Slider.jsx';
+import ChoiceToggle from '../ChoiceToggle.jsx';
 import { PARAMETER_GROUPS, PRESETS, matchPreset } from '../../simulations/shared/parameters.js';
 
 /**
- * Grouped parameter sliders with presets and an "advanced" toggle.
+ * Grouped parameter controls (sliders and option toggles) with presets and an "advanced" toggle.
  *
  * @param {object} props
- * @param {Record<string, number>} props.values
- * @param {(id: string, value: number) => void} props.onChange
+ * @param {import('../../simulations/shared/parameters.js').ParameterValues} props.values
+ * @param {(id: string, value: number | string) => void} props.onChange
  * @param {(presetId: string) => void} props.onPreset
  * @param {() => void} props.onReset
  * @param {boolean} props.showAdvanced
@@ -87,20 +88,34 @@ export default function ParameterPanel({
             </h3>
             {group.params
               .filter((p) => showAdvanced || !p.advanced)
-              .map((p) => (
-                <Slider
-                  key={p.id}
-                  label={t(`params.${p.id}.label`)}
-                  symbol={p.symbol}
-                  unit={p.unit}
-                  min={p.min}
-                  max={p.max}
-                  step={p.step}
-                  value={values[p.id]}
-                  onChange={(v) => onChange(p.id, v)}
-                  description={t(`params.${p.id}.description`)}
-                />
-              ))}
+              .map((p) =>
+                p.type === 'choice' ? (
+                  <ChoiceToggle
+                    key={p.id}
+                    label={t(`params.${p.id}.label`)}
+                    value={String(values[p.id])}
+                    options={p.options.map((o) => ({
+                      value: o,
+                      label: t(`params.${p.id}.options.${o}`),
+                    }))}
+                    onChange={(v) => onChange(p.id, v)}
+                    description={t(`params.${p.id}.description`)}
+                  />
+                ) : (
+                  <Slider
+                    key={p.id}
+                    label={t(`params.${p.id}.label`)}
+                    symbol={p.symbol}
+                    unit={p.unit}
+                    min={p.min}
+                    max={p.max}
+                    step={p.step}
+                    value={Number(values[p.id])}
+                    onChange={(v) => onChange(p.id, v)}
+                    description={t(`params.${p.id}.description`)}
+                  />
+                ),
+              )}
           </fieldset>
         ))}
       </div>

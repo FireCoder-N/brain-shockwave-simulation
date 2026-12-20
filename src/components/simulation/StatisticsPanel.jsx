@@ -1,28 +1,32 @@
 import { useTranslation } from 'react-i18next';
 
 const STATS = [
-  { key: 'stats.peakForce', unit: 'kN' },
-  { key: 'stats.peakPressure', unit: 'kPa' },
-  { key: 'stats.maxStrain', unit: '%' },
-  { key: 'stats.waveArrival', unit: 'ms' },
+  { id: 'peakForce', unit: 'kN' },
+  { id: 'peakPressure', unit: 'kPa' },
+  { id: 'maxStrain', unit: '%' },
+  { id: 'waveArrival', unit: 'ms' },
 ];
 
 const CHARTS = ['stats.forceOverTime', 'stats.strainOverTime'];
 
 /**
- * Statistics tab. Layout placeholder: values and charts arrive with the physics engine
- * (chart library not chosen yet).
+ * Statistics tab: headline numbers of the current run (— when not available yet) and chart
+ * placeholders (chart library not chosen yet).
+ *
+ * @param {object} props
+ * @param {Record<string, string>} props.values  Formatted values keyed by stat id
  */
-export default function StatisticsPanel() {
+export default function StatisticsPanel({ values }) {
   const { t } = useTranslation();
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {STATS.map((s) => (
-          <div key={s.key} className="rounded-lg border border-line bg-bg p-4">
-            <div className="text-xs text-muted">{t(s.key)}</div>
+          <div key={s.id} className="rounded-lg border border-line bg-bg p-4">
+            <div className="text-xs text-muted">{t(`stats.${s.id}`)}</div>
             <div className="mt-1 font-display text-2xl font-semibold tabular-nums">
-              —<span className="ml-1 text-sm font-normal text-muted">{s.unit}</span>
+              {values[s.id] ?? '—'}
+              <span className="ml-1 text-sm font-normal text-muted">{s.unit}</span>
             </div>
           </div>
         ))}

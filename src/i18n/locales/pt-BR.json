@@ -1,5 +1,7 @@
 {
-  "_meta": { "status": "draft - needs native review" },
+  "_meta": {
+    "status": "draft - needs native review"
+  },
   "nav": {
     "main": "Principal",
     "simulation": "Simulação",
@@ -20,10 +22,15 @@
   "viewport": {
     "label": "Simulação",
     "model": "Modelo",
+    "method": "Método",
     "display": "Visualização",
-    "preview": "Prévia · física ainda não conectada",
+    "comingSoon": "{{name}} (em breve)",
     "expand": "Ampliar simulação",
     "collapse": "Sair da tela cheia (Esc)",
+    "cut": "Vista em corte",
+    "cutTitle": "Oculta a metade do cérebro voltada para você",
+    "alignToHit": "Alinhar ao golpe",
+    "alignToHitTitle": "Olhe de lado, para que o corte acompanhe a direção do golpe",
     "loading3d": "Carregando visualização 3D…",
     "sceneLabel": "Visualização 3D do modelo {{model}}. Arraste para girar, use a rolagem para aproximar.",
     "miss": "Com este deslocamento o golpe não atinge a cabeça.",
@@ -33,19 +40,24 @@
       "time": "Tempo"
     },
     "legend": {
-      "stress": "Tensão",
-      "low": "baixa",
-      "high": "alta"
+      "displacement": "Deslocamento",
+      "strain": "Deformação",
+      "threshold": "Limiar de lesão"
     }
   },
   "models": {
     "sphere": "Esfera",
     "twoLobes": "Dois lobos"
   },
+  "methods": {
+    "springNetwork": "Rede de molas",
+    "tetrahedral": "Elementos tetraédricos",
+    "radial": "Ondas radiais"
+  },
   "displays": {
-    "heatmap": "Mapa de tensão",
-    "deformation": "Deformação",
-    "force": "Propagação da força"
+    "strain": "Deformação",
+    "displacement": "Deslocamento",
+    "pressure": "Pressão"
   },
   "transport": {
     "controls": "Controles de reprodução",
@@ -118,6 +130,10 @@
       "label": "Massa efetiva do punho",
       "description": "Massa do punho e do braço que participa do impacto."
     },
+    "contactDuration": {
+      "label": "Tempo de contato",
+      "description": "Quanto tempo o punho fica em contato com a cabeça. Um contato mais curto dá um pico de força mais agudo e mais alto."
+    },
     "shearModulus": {
       "label": "Rigidez",
       "description": "Resistência à mudança de forma. Tecido mais mole se deforma mais."
@@ -130,13 +146,17 @@
       "label": "Densidade",
       "description": "Massa por unidade de volume do tecido."
     },
+    "headMass": {
+      "label": "Massa da cabeça",
+      "description": "Massa da cabeça inteira: crânio, cérebro e couro cabeludo. Uma cabeça mais pesada se move menos com o mesmo soco."
+    },
     "layers": {
       "label": "Camadas de tecido",
       "description": "Número de camadas concêntricas em que o cérebro é dividido."
     },
     "resolution": {
       "label": "Resolução da malha",
-      "description": "Pontos por camada. Maior é mais detalhado, porém mais lento."
+      "description": "Pontos por camada: 42, 162 ou 642. Mais pontos dão mais detalhe, mas é mais lento."
     }
   },
   "stats": {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  HEAD_RADIUS,
+  BRAIN_RADIUS,
+  NUMBER_PARAMETERS,
   PARAMETERS,
   PRESETS,
   defaultValues,
@@ -12,7 +13,7 @@ import {
 describe('parameter definitions', () => {
   it('have unique ids and defaults inside their range', () => {
     expect(new Set(PARAMETERS.map((p) => p.id)).size).toBe(PARAMETERS.length);
-    for (const p of PARAMETERS) {
+    for (const p of NUMBER_PARAMETERS) {
       expect(p.min).toBeLessThan(p.max);
       expect(p.default).toBeGreaterThanOrEqual(p.min);
       expect(p.default).toBeLessThanOrEqual(p.max);
@@ -24,17 +25,33 @@ describe('parameter definitions', () => {
       for (const [id, value] of Object.entries(preset.values)) {
         const def = PARAMETERS.find((p) => p.id === id);
         expect(def, id).toBeDefined();
-        expect(value).toBeGreaterThanOrEqual(def?.min ?? -Infinity);
-        expect(value).toBeLessThanOrEqual(def?.max ?? Infinity);
+        if (def?.type === 'choice') {
+          expect(def.options).toContain(value);
+        } else {
+          expect(value).toBeGreaterThanOrEqual(def?.min ?? -Infinity);
+          expect(value).toBeLessThanOrEqual(def?.max ?? Infinity);
+        }
       }
     }
   });
 
+  it('choice parameters default to one of their options', () => {
+    for (const p of PARAMETERS) {
+      if (p.type === 'choice') expect(p.options).toContain(p.default);
+    }
+  });
+
+  it('the brain radius gives the volume of a 1.341 kg brain at 1030 kg/m³', () => {
+    // (4/3)πR³ = m / ρ  →  R ≈ 6.77 cm
+    expect((4 / 3) * Math.PI * BRAIN_RADIUS ** 3).toBeCloseTo(1.341 / 1030, 9);
+    expect(BRAIN_RADIUS).toBeCloseTo(0.0677, 4);
+  });
+
   it('the largest offset still hits the head', () => {
-    const offset = /** @type {import('./parameters.js').ParameterDef} */ (
-      PARAMETERS.find((p) => p.id === 'offset')
+    const offset = /** @type {import('./parameters.js').NumberParameter} */ (
+      NUMBER_PARAMETERS.find((p) => p.id === 'offset')
     );
-    expect(offset.max * offset.scale).toBeLessThan(HEAD_RADIUS);
+    expect(offset.max * offset.scale).toBeLessThan(BRAIN_RADIUS);
   });
 });
 

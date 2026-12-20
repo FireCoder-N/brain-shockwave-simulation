@@ -63,7 +63,8 @@ references/
   notes/<key>.md     per-paper reading notes (committed)
   papers/            local PDFs, GITIGNORED; never commit PDFs
 scripts/             Node tooling (sync-references.mjs, lib/)
-public/              static files served as-is (meshes, textures, icons)
+public/              static files served as-is (meshes, textures, icons); public/models/README.md
+                     lists the source and license of every 3D model (keep it up to date)
 src/
   pages/             route-level components: Simulation (/), Project (/project), Team (/team)
   components/        shared UI components
@@ -73,7 +74,7 @@ src/
   i18n/              i18next setup, languages, number formatting, locales/<lang>.json
   simulations/
     shared/          data + helpers shared by all simulations (parameters, presets, modes, colormap)
-    <name>/          one folder per simulation engine
+    <name>/          one folder per simulation engine (engine.js + worker.js), e.g. springNetwork/
   physics/           pure, framework-free math/solvers. No React, no DOM. Unit tested
   styles/            global CSS
   assets/            images etc. imported from code
@@ -84,7 +85,14 @@ src/
 - **Physics code is pure.** Solvers and models in `src/physics/` take plain inputs and return plain
   outputs. They must not import React or touch the DOM, so they can be tested and reused.
 - **Units:** use SI units internally (m, kg, s, Pa). Convert only at the UI boundary. Document the
-  units of every physical parameter in JSDoc, e.g. `@param {number} shearModulus Shear modulus [Pa]`.
+  units of every physical parameter in JSDoc, e.g. `@param {number} G Shear modulus [Pa]`.
+- **Math in code:** physics code must show its math. Use short ASCII names that match the
+  textbook symbols (`k`, `m`, `zeta`, `w0`) and write the formula above the code in Unicode
+  (`ω₀ = √(k / m)`). Explain what each symbol means once, at the top of the module.
+- **Time integration:** write the physics as a first-order system `dy/dt = f(t, y)` and step it
+  with `rk4Step` / `integrate` from `src/physics/integrators.js` (ADR 0004).
+- **Physics tests** compare against exact results: textbook values, the governing equation, or a
+  known analytic solution (e.g. `exactDisplacement` in `oscillator.js`).
 - **Cite sources.** When a model or parameter comes from the literature, reference the citation key
   from `references/references.bib` in a comment, e.g. `// G0 from bilston2001linear, Table 2`.
 - **Tests:** colocate as `*.test.js` next to the module. Every physics function gets tests.
@@ -101,6 +109,14 @@ src/
 - **Parameters:** add or change simulation parameters in `src/simulations/shared/parameters.js`
   (the panel is generated from it). UI values are display units; convert with `toSI()`. Every
   parameter needs `params.<id>.label` and `.description` in **all** locale files.
+- **Choice parameters:** a parameter with `type: 'choice'` and `options` renders as a segmented
+  toggle; each option needs `params.<id>.options.<option>` in every locale. `toSI()` skips them.
+- **Methods:** the viewport's Method dropdown lists `METHODS` from `modes.js`; only those in
+  `READY_METHODS` run an engine. An engine runs in its own Web Worker and posts frames; the UI
+  never blocks on physics (ADR 0005). `MODELS` / `DISPLAYS` work the same way with
+  `SIMULATED_MODELS` / `READY_DISPLAYS`: unfinished entries are listed as "coming soon".
+- **Third-party assets:** only use models/images whose license allows redistribution on a
+  public site, and record source, license and required credit in `public/models/README.md`.
 - **Coordinates:** head frame x = front, y = left, z = up; spherical angles use the physics/ISO
   convention (θ polar from +z, φ azimuth from +x). See `src/physics/geometry.js` and the
   "Spherical coordinates" article. The 3D scene uses the same frame (z up).

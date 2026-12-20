@@ -2,19 +2,20 @@
  * Playback state for "record while running": a run computes frames as simulated time advances;
  * the user can seek back over anything already recorded.
  *
- * PROVISIONAL: duration and frame step are placeholders until the physics engine defines them.
+ * Duration and frame interval suit the spring-network engine: its slow shear waves need ~100 ms
+ * to cross the brain and settle.
  */
 
 /** Simulated duration of one run [s]. */
-export const RUN_DURATION = 0.02;
+export const RUN_DURATION = 0.1;
 /** Simulated time between frames [s]. */
-export const FRAME_DT = 1e-4;
+export const FRAME_DT = 5e-4;
 
 /** @typedef {'idle' | 'running' | 'paused' | 'finished'} PlaybackStatus */
 /** @typedef {{ status: PlaybackStatus, time: number, recorded: number }} PlaybackState */
 /**
  * @typedef {{ type: 'strike' | 'pause' | 'resume' | 'replay' | 'reset' }
- *   | { type: 'tick', dt: number }
+ *   | { type: 'tick', dt: number, limit?: number }
  *   | { type: 'seek', time: number }
  *   | { type: 'step', frames: number }} PlaybackAction
  */
@@ -46,7 +47,8 @@ export function playbackReducer(state, action) {
       return initialPlayback;
     case 'tick': {
       if (state.status !== 'running') return state;
-      const time = Math.min(RUN_DURATION, state.time + action.dt);
+      // `limit`: playback never runs ahead of the frames computed so far.
+      const time = Math.min(RUN_DURATION, state.time + action.dt, action.limit ?? Infinity);
       return {
         status: time >= RUN_DURATION ? 'finished' : 'running',
         time,

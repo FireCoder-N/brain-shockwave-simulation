@@ -7,7 +7,7 @@ import { useId } from 'react';
  * @param {string} props.label
  * @param {string | number} props.value
  * @param {(value: string) => void} props.onChange
- * @param {{ value: string | number, label: string }[]} props.options
+ * @param {{ value: string | number, label: string, disabled?: boolean }[]} props.options
  * @param {boolean} [props.hideLabel]  Keep the label for screen readers only.
  */
 export default function Select({ label, value, onChange, options, hideLabel = false }) {
@@ -24,7 +24,7 @@ export default function Select({ label, value, onChange, options, hideLabel = fa
         className="rounded-lg border border-line bg-bg px-2.5 py-1.5 text-sm text-fg"
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <option key={o.value} value={o.value} disabled={o.disabled}>
             {o.label}
           </option>
         ))}
