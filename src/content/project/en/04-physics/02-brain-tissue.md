@@ -28,8 +28,8 @@ $$
 \gamma(t) = \frac{\tau_0}{G}\left(1 - e^{-t/t_r}\right), \qquad t_r = \frac{\eta}{G}
 $$
 
-With the simulation's default values ($G = 2.4\ \text{kPa}$, $\eta = 5\ \text{Pa·s}$) the
-retardation time is $t_r \approx 2.1\ \text{ms}$, comparable to the duration of an impact. This is
+With the simulation's default values ($G = 1.56\ \text{kPa}$, $\eta = 3.4\ \text{Pa·s}$) the
+retardation time is $t_r \approx 2.2\ \text{ms}$, comparable to the duration of an impact. This is
 why both stiffness and viscosity matter in the simulation. Whether the Kelvin–Voigt model is
 sufficient for brain tissue is an open question to check against the literature.
 
