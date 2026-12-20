@@ -25,7 +25,7 @@ export default function Sources() {
   return (
     <ol className="space-y-3 text-sm">
       {ENTRIES.map(({ key, fields }) => (
-        <li key={key} id={`ref-${key}`}>
+        <li key={key} id={`ref-${key}`} className="scroll-mt-32 lg:scroll-mt-20">
           <span className="text-fg">{authors(fields.author)}</span> ({plain(fields.year)}).{' '}
           <cite className="not-italic">{plain(fields.title)}</cite>.{' '}
           {fields.journal && <em>{plain(fields.journal)}. </em>}

@@ -27,3 +27,4 @@ Template:
 | [0005](0005-spring-network-engine.md)     | Spring-network engine in a Web Worker                                    |
 | [0006](0006-sourced-punch-views-skull.md) | Sourced punch values, strain/displacement views, cut view, skull outline |
 | [0007](0007-direct-impact-model.md)       | Direct impact model: skull dent on an anchored gel sphere                |
+| [0008](0008-project-page-sections.md)     | Project page in numbered sections, shown as tabs                         |

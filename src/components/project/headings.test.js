@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractHeadings, slugify } from './headings.js';
+import { extractHeadings, numberHeadings, slugify } from './headings.js';
 
 describe('slugify', () => {
   it('makes URL-friendly ids in any script', () => {
@@ -30,5 +30,15 @@ describe('extractHeadings', () => {
       { level: 2, text: 'First', id: 'first' },
       { level: 3, text: 'Second', id: 'second' },
     ]);
+  });
+});
+
+describe('numberHeadings', () => {
+  it('numbers sections, articles and subsections, restarting per section', () => {
+    /** @param {2 | 3} level @param {string} id */
+    const h = (level, id) => ({ level, text: id, id });
+    expect(
+      numberHeadings([[h(2, 'a'), h(3, 'a1'), h(3, 'a2'), h(2, 'b'), h(3, 'b1')], [h(2, 'c')]]),
+    ).toEqual({ a: '1.1', a1: '1.1.1', a2: '1.1.2', b: '1.2', b1: '1.2.1', c: '2.1' });
   });
 });

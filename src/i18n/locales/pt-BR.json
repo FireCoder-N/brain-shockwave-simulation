@@ -172,7 +172,14 @@
   "project": {
     "title": "O projeto",
     "contents": "Conteúdo",
-    "sources": "Fontes",
+    "sections": {
+      "overview": "Visão geral",
+      "using": "Como usar o simulador",
+      "medicine": "Medicina",
+      "physics": "Física",
+      "mathematics": "Matemática",
+      "references": "Referências"
+    },
     "noSources": "Nenhuma fonte adicionada ainda.",
     "untranslated": "Este artigo ainda não está disponível no seu idioma. Exibindo a versão em inglês."
   },

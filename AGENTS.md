@@ -69,8 +69,8 @@ src/
   pages/             route-level components: Simulation (/), Project (/project), Team (/team)
   components/        shared UI components
     simulation/      simulation-page UI (Viewport, Scene3D, Hud, TransportBar, ParameterPanel, ...)
-    project/         Project-page wiki (Markdown renderer, contents sidebar, article loader)
-  content/project/<lang>/NN-name.md   Project articles (English defines the list)
+    project/         Project page (section tabs, Markdown renderer, numbering, content loader)
+  content/project/<lang>/NN-section/NN-name.md   Project articles (English defines the list)
   i18n/              i18next setup, languages, number formatting, locales/<lang>.json
   simulations/
     shared/          data + helpers shared by all simulations (parameters, presets, modes, colormap)
@@ -126,10 +126,16 @@ src/
 native review" }` until a native speaker approves them. Format numbers with
   `formatNumber()` (decimal comma in es/pt-BR/el/sr). Language default is always English; the
   visitor's choice is remembered (no browser detection).
-- **Project articles:** one Markdown file per top-level section (`## Heading`), `###` for
-  subsections; headings feed the contents sidebar. Math with `$…$` / `$$…$$`. Mark unsourced
-  claims `_[citation needed]_` until a reference is added to `references.bib`. Translations go in
-  `src/content/project/<lang>/` with the same file name; missing ones fall back to English.
+- **Project articles:** the page has numbered sections (one folder each, e.g. `03-medicine/`,
+  titled by `project.sections.<id>` in every locale) shown as tabs; References is always last.
+  One Markdown file per article (`## Heading`), `###` for subsections. Never write numbers in
+  headings: they are generated from file order (3, 3.1, 3.1.2). Heading texts must be unique across
+  the page (the content test checks). Math with `$…$` / `$$…$$`. Cite with a link to the
+  bibliography: `[Author et al., 2005](#ref-<key>)`, or `[[n]](#ref-<key>)` in team texts that use
+  numbered citations. Mark unsourced claims `_[citation needed]_` until a reference is added to
+  `references.bib`. Text supplied by the team is kept word for word; ask before changing it.
+  Translations go in `src/content/project/<lang>/` with the same paths; missing ones fall back
+  to English.
 - **In-page links:** HashRouter owns the URL hash, so `#anchor` links must scroll with
   `scrollIntoView` instead of changing the hash (see `MarkdownArticle.jsx`).
 

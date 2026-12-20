@@ -172,7 +172,14 @@
   "project": {
     "title": "The project",
     "contents": "Contents",
-    "sources": "Sources",
+    "sections": {
+      "overview": "Overview",
+      "using": "Using the simulator",
+      "medicine": "Medicine",
+      "physics": "Physics",
+      "mathematics": "Mathematics",
+      "references": "References"
+    },
     "noSources": "No sources added yet.",
     "untranslated": "This article is not yet available in your language. Showing the English version."
   },
