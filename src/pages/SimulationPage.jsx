@@ -26,7 +26,7 @@ const NO_MAXIMA = { displacement: 0, strain: 0 };
  */
 export default function SimulationPage() {
   const { t, i18n } = useTranslation();
-  const [model, setModel] = useState('sphere');
+  const [model, setModel] = useState('brainInSkull');
   const [method, setMethod] = useState('springNetwork');
   const [display, setDisplay] = useState('strain');
   const [values, setValues] = useState(defaultValues);
@@ -89,7 +89,11 @@ export default function SimulationPage() {
 
   /** Playback actions; a strike also starts a new engine run. @param {import('../simulations/shared/playback.js').PlaybackAction} action */
   const playbackAction = (action) => {
-    if (action.type === 'strike' && simulated) simulation.start(toSI(values));
+    if (action.type === 'strike' && simulated)
+      simulation.start(
+        toSI(values),
+        /** @type {import('../simulations/springNetwork/engine.js').Model} */ (model),
+      );
     if (action.type === 'reset') simulation.clear();
     dispatch(action);
   };

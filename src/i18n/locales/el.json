@@ -46,7 +46,8 @@
     }
   },
   "models": {
-    "sphere": "Σφαίρα",
+    "directImpact": "Άμεση κρούση (σφαίρα)",
+    "brainInSkull": "Εγκέφαλος στο κρανίο (σφαίρα)",
     "twoLobes": "Δύο λοβοί"
   },
   "methods": {

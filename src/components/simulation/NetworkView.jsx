@@ -27,7 +27,7 @@ function writeHeat(out, index, t) {
 }
 
 /**
- * Copy one frame into the GPU buffers of the surface, the interior balls and the spring lines.
+ * Copy one frame into the GPU buffers of the surface, the node balls and the spring lines.
  * (A plain function: three.js objects are mutable by design, and React's rules for hook
  * values do not apply here.)
  *
@@ -35,13 +35,13 @@ function writeHeat(out, index, t) {
  * @param {THREE.BufferGeometry} buffers.surface
  * @param {THREE.InstancedMesh} buffers.balls
  * @param {THREE.BufferGeometry} buffers.lines
- * @param {Int32Array} buffers.interior  Node index of each ball
+ * @param {Int32Array} buffers.ballNodes  Node index of each ball
  * @param {Topology} topology
  * @param {Frame | null} frame
  * @param {'strain' | 'displacement'} display
  * @param {{ displacement: number, strain: number }} maxima
  */
-function writeFrame({ surface, balls, lines, interior }, topology, frame, display, maxima) {
+function writeFrame({ surface, balls, lines, ballNodes }, topology, frame, display, maxima) {
   const { nodeCount: N, springA, springB } = topology;
   const positions = frame?.positions ?? topology.restPositions;
   const scale = (/** @type {number} */ value, /** @type {number} */ top) =>
@@ -60,7 +60,7 @@ function writeFrame({ surface, balls, lines, interior }, topology, frame, displa
   surface.computeBoundingSphere();
 
   const ballColor = /** @type {Float32Array} */ (balls.instanceColor?.array);
-  interior.forEach((n, i) => {
+  ballNodes.forEach((n, i) => {
     scratchMatrix.makeTranslation(
       surfacePosition[3 * n],
       surfacePosition[3 * n + 1],
@@ -113,8 +113,10 @@ function clipBalls(balls, planes) {
 /**
  * Draws the simulated brain mesh for one frame:
  * - strain:        springs colored by |strain| (with the cut: a one-layer slice)
- * - displacement:  translucent surface + interior nodes colored by displacement
- *                  (with the cut: the far half)
+ * - displacement:  every node as a ball colored by displacement (with the cut: the far half).
+ *                  The outer layer is glued to the skull, so it always stays at 0 (blue): it is
+ *                  the reference the inner layers move against. No surface: the skull shows
+ *                  the outline.
  *
  * @param {object} props
  * @param {Topology} props.topology
@@ -126,7 +128,7 @@ function clipBalls(balls, planes) {
  */
 export default function NetworkView({ topology, frame, display, maxima, neutralColor, cut }) {
   const invalidate = useThree((state) => state.invalidate);
-  const { nodeCount: N, shellOf, springA, surfaceFaces } = topology;
+  const { nodeCount: N, springA, surfaceFaces } = topology;
 
   // Outer surface: one vertex per node (interior ones are simply not used by the index).
   const surface = useMemo(() => {
@@ -137,23 +139,20 @@ export default function NetworkView({ topology, frame, display, maxima, neutralC
     return g;
   }, [N, surfaceFaces]);
 
-  // Interior nodes as small balls (one instanced mesh: a single draw call).
-  const interior = useMemo(() => {
-    const outerShell = Math.max(...shellOf);
-    return Int32Array.from({ length: N }, (_, n) => n).filter((n) => shellOf[n] < outerShell);
-  }, [N, shellOf]);
+  // Every node as a small ball (one instanced mesh: a single draw call).
+  const ballNodes = useMemo(() => Int32Array.from({ length: N }, (_, n) => n), [N]);
   const balls = useMemo(() => {
     const mesh = new THREE.InstancedMesh(
       new THREE.IcosahedronGeometry(NODE_RADIUS, 1),
       new THREE.MeshLambertMaterial(),
-      interior.length,
+      ballNodes.length,
     );
     mesh.instanceColor = new THREE.InstancedBufferAttribute(
-      new Float32Array(3 * interior.length),
+      new Float32Array(3 * ballNodes.length),
       3,
     );
     return mesh;
-  }, [interior]);
+  }, [ballNodes]);
 
   // Springs as line segments (two vertices each).
   const lines = useMemo(() => {
@@ -183,24 +182,12 @@ export default function NetworkView({ topology, frame, display, maxima, neutralC
 
   // Copy the frame into the GPU buffers.
   useLayoutEffect(() => {
-    writeFrame({ surface, balls, lines, interior }, topology, frame, display, maxima);
+    writeFrame({ surface, balls, lines, ballNodes }, topology, frame, display, maxima);
     invalidate();
-  }, [frame, display, maxima, topology, surface, balls, interior, lines, invalidate]);
+  }, [frame, display, maxima, topology, surface, balls, ballNodes, lines, invalidate]);
 
   return display === 'displacement' ? (
-    <>
-      <primitive object={balls} />
-      <mesh geometry={surface}>
-        <meshLambertMaterial
-          vertexColors
-          transparent
-          opacity={0.3}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-          clippingPlanes={halfPlanes}
-        />
-      </mesh>
-    </>
+    <primitive object={balls} />
   ) : (
     <>
       <lineSegments geometry={lines}>

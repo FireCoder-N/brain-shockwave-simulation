@@ -1,7 +1,7 @@
 /**
  * Web Worker: runs the spring-network engine off the main thread, so the page stays responsive.
  *
- * Messages in:   { id, si }                           start a new run (replaces any running one)
+ * Messages in:   { id, si, model }                    start a new run (replaces any running one)
  * Messages out:  { id, type: 'start', topology, summary, frame }
  *                { id, type: 'frames', frames }       a batch of newly computed frames
  *                { id, type: 'done' }
@@ -18,9 +18,9 @@ const BATCH_MS = 30;
 let currentId = 0;
 
 self.onmessage = (/** @type {MessageEvent} */ event) => {
-  const { id, si } = event.data;
+  const { id, si, model } = event.data;
   currentId = id;
-  const run = createSpringRun(si);
+  const run = createSpringRun(si, model);
   self.postMessage({
     id,
     type: 'start',

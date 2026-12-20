@@ -46,7 +46,8 @@
     }
   },
   "models": {
-    "sphere": "Esfera",
+    "directImpact": "Impacto directo (esfera)",
+    "brainInSkull": "Cerebro en el cráneo (esfera)",
     "twoLobes": "Dos lóbulos"
   },
   "methods": {

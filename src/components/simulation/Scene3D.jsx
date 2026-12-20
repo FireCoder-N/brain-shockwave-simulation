@@ -113,9 +113,10 @@ function CameraAligner({ request, rHat }) {
  *   Simulated mesh to draw.
  * @param {boolean} props.cut  Cut away the half of the brain facing the camera.
  * @param {number} props.alignRequest  Changes (from 0) each time the camera should align with the blow.
+ * @param {boolean} props.showSkull  Draw the skull outline (hidden when the fist hits the brain directly).
  * @param {string} props.label  Accessible description.
  */
-export default function Scene3D({ display, values, physics, cut, alignRequest, label }) {
+export default function Scene3D({ display, values, physics, cut, alignRequest, showSkull, label }) {
   const colors = useThemeColors();
   const layers = Number(values.layers);
   const [impactPolar, impactAzimuth, offset, offsetDirection] = [
@@ -186,9 +187,11 @@ export default function Scene3D({ display, values, physics, cut, alignRequest, l
           />
         )}
 
-        <Suspense fallback={null}>
-          <SkullModel color={colors.fg} clippingPlanes={cut ? planes.half : []} />
-        </Suspense>
+        {showSkull && (
+          <Suspense fallback={null}>
+            <SkullModel color={colors.fg} clippingPlanes={cut ? planes.half : []} />
+          </Suspense>
+        )}
 
         {/* Incoming blow */}
         <Arrow

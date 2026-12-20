@@ -151,6 +151,7 @@ export default function Viewport({
             physics={physics}
             cut={cut}
             alignRequest={alignRequest}
+            showSkull={model !== 'directImpact'}
             label={t('viewport.sceneLabel', { model: t(`models.${model}`) })}
           />
         </Suspense>
